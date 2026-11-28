@@ -27,7 +27,7 @@ public class Transaction
 
     public virtual Stock Stock { get; set; } = null!;
 
-    [Column(TypeName = DefaultDecimalColumnType)]
+    [Column(TypeName = SharesDecimalColumnType)]
     [Comment("The number of shares involved in this transaction.")]
     public decimal Shares { get; set; }
     

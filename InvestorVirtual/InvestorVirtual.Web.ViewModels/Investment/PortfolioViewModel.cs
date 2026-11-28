@@ -1,17 +1,14 @@
-﻿namespace InvestorVirtual.Web.ViewModels.Investment;
+﻿using InvestorVirtual.Services.Core.Data.Investment.Response;
 
-using InvestorVirtual.Data.Models;
+namespace InvestorVirtual.Web.ViewModels.Investment;
 
-using InvestorVirtual.Services.Core.Data.Investment.Response;
-
-// TODO: DISCONNECT THE PROJECT DEPENDENCY OF VIEWMODELS TO DATA
 public class PortfolioViewModel
 {
-    public DaySimulationModel Simulation { get; set; } = null!;
+    public int Day { get; set; }
 
-    public Portfolio Portfolio { get; set; } = null!;
+    public decimal Balance { get; set; }
 
-    public IEnumerable<PortfolioStock> Watchlist { get; set; } = new List<PortfolioStock>();
+    public IEnumerable<PortfolioStockResponseModel> PortfolioStocks { get; set; } = new List<PortfolioStockResponseModel>();
 
-    public IEnumerable<Transaction> Transactions { get; set; } = new List<Transaction>();
+    public IEnumerable<TransactionResponseModel> Transactions { get; set; } = new List<TransactionResponseModel>();
 }

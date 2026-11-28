@@ -234,26 +234,46 @@ public class InvestmentService(
     }
 
     // Fetches the user's portfolio and all of its associated data (watchlist, transactions, balance)
-    public async Task<PortfolioResponseModel?> GetPortfolioAsync(string portfolioGuidOrUserId)
+    public async Task<PortfolioResponseModel?> GetPortfolioAsync(string portfolioGuid)
     {
-        Portfolio? portfolio = await portfolioRepository
-            .AllAsNoTracking()
-            .Include(p => p.PortfolioStocks)
-                .ThenInclude(ps => ps.Stock)
-            .Include(p => p.Transactions)
-            .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId);
-
-        if (portfolio == null)
+        return await portfolioRepository
+        .AllAsNoTracking()
+        .Where(p => !p.IsDeleted && p.Guid == portfolioGuid)
+        .Select(p => new PortfolioResponseModel
         {
-            return null;
-        }
-
-        return new PortfolioResponseModel
-        {
-            Balance = portfolio.Balance,
-            PortfolioStocks = portfolio.PortfolioStocks,
-            Transactions = portfolio.Transactions
-        };
+            Balance = p.Balance,
+            PortfolioStocks = p.PortfolioStocks
+                .Where(ps => !ps.Stock.IsDeleted && (ps.IsInWatchlist || ps.SharesOwned > 0m))
+                .OrderBy(ps => ps.Stock.Ticker) // Default ordering by ticker. Useful for alphabetical ticker ordering on watchlist and owned shares
+                .Select(ps => new PortfolioStockResponseModel
+                {
+                    Ticker = ps.Stock.Ticker,
+                    CompanyName = ps.Stock.CompanyName,
+                    LogoPath = ps.Stock.LogoPath,
+                    IsInWatchlist = ps.IsInWatchlist,
+                    SharesOwned = ps.SharesOwned,
+                    IsOwned = ps.SharesOwned > 0m
+                })
+                .ToList(),
+            Transactions = p.Transactions
+                .Where(t => !t.Stock.IsDeleted)
+                .OrderByDescending(t => t.MilestoneStep) // Ordering by milestone step descending so the latest transactions appear at the top of the list as they normally would inside an app like Revolut
+                .ThenBy(t => t.Stock.Ticker) // In case multiple transactions happen per day, ordering them by ticker name alphabetically
+                .ThenByDescending(t => t.Id) // Lastly ordering by descending transaction ID in case on a single milestone step the user executes 2 or more transactions for the same ticker
+                .Select(t => new TransactionResponseModel
+                {
+                    Ticker = t.Stock.Ticker,
+                    CompanyName = t.Stock.CompanyName,
+                    LogoPath = t.Stock.LogoPath,
+                    Shares = t.Shares,
+                    PricePerShare = t.PricePerShare,
+                    TotalValue = t.Shares * t.PricePerShare,
+                    MilestoneStep = t.MilestoneStep,
+                    IsBuyOrder = t.IsBuyOrder
+                })
+                .ToList()
+        })
+        .FirstOrDefaultAsync();
     }
 
     // Resets the user's portfolio to the starting balance and removes all transactions
@@ -261,22 +281,40 @@ public class InvestmentService(
     {
         Portfolio? currentPortfolio = await portfolioRepository
             .All()
-            .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId);
+            .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId && !p.IsDeleted);
 
         if (currentPortfolio == null)
+        {
             return; // Defensive safety check
+        }
 
         // Resets the starting balance
         currentPortfolio.Balance = StartingBalance;
 
-        // Resets the transactions list
+        // Gets the list of portfolio stocks mapping table to remove
+        IEnumerable<PortfolioStock> portfolioStocksToRemove = await portfolioStockRepository
+            .All()
+            .Where(ps => ps.PortfolioGuid == currentPortfolio.Guid)
+            .ToListAsync();
+
+        // Gets the list of transactions to remove
         IEnumerable<Transaction> transactionsToRemove = await transactionRepository
             .All()
             .Where(t => t.PortfolioId == currentPortfolio.Guid)
             .ToListAsync();
 
-        transactionRepository.RemoveRange(transactionsToRemove);
+        if (portfolioStocksToRemove.Count() > 0)
+        {
+            // Resets the portfolio stocks mapping table
+            portfolioStockRepository.RemoveRange(portfolioStocksToRemove);
+        }
 
-        await transactionRepository.SaveChangesAsync();
+        if (transactionsToRemove.Count() > 0)
+        {
+            // Resets the transactions list
+            transactionRepository.RemoveRange(transactionsToRemove);
+        }
+
+        await portfolioRepository.SaveChangesAsync();
     }
 }

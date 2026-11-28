@@ -33,7 +33,7 @@ public interface IInvestmentService
     Task<bool> PortfolioExistsAsync(string guid);
 
     // A method to get the portfolio tied to a user id and all of its associated data (watchlist, transactions, balance)
-    Task<PortfolioResponseModel?> GetPortfolioAsync(string portfolioGuidOrUserId);
+    Task<PortfolioResponseModel?> GetPortfolioAsync(string portfolioGuid);
 
     // A method to restart the simulation - for the portfolio it sets balance back to default and clears all transactions, but keeps the watchlist
     Task ResetSimulationAsync(string portfolioGuidOrUserId);

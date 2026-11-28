@@ -3,6 +3,9 @@
 using Microsoft.EntityFrameworkCore;
 
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+using static InvestorVirtual.GCommon.ApplicationConstants;
 
 // This model is empty and not configured on startup. It gets configured through the site UI.
 [PrimaryKey(nameof(PortfolioGuid), nameof(StockId))]
@@ -19,4 +22,15 @@ public class PortfolioStock
     public int StockId { get; set; }
 
     public virtual Stock Stock { get; set; } = null!;
+
+    [Comment("Indicates whether the stock is in the portfolio's watchlist.")]
+    public bool IsInWatchlist { get; set; }
+
+    [Column(TypeName = SharesDecimalColumnType)]
+    [Comment("The number of shares owned of this stock.")]
+    public decimal SharesOwned { get; set; }
+
+    [NotMapped]
+    [Comment("Indicates whether the stock is owned by the portfolio.")]
+    public bool IsOwned => SharesOwned > 0m;
 }

@@ -110,9 +110,34 @@ public class InvestmentController(
     }
 
     [HttpGet]
-    public IActionResult Portfolio()
+    public async Task<IActionResult> Portfolio()
     {
-        return View();
+        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
+        string? userId = GetUserId();
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return BadRequest(); // If the user is not logged in, return a bad request (this should never happen due to the [Authorize] attribute on the base controller)
+        }
+
+        string portfolioGuid = await investmentService.GetOrCreatePortfolioGuidAsync(userId!); // Even though we can use the user ID to directly fetch the portfolio, we use this method to make sure a portfolio gets created if that is where the user visits first
+
+        PortfolioResponseModel? portfolioResponse = await investmentService.GetPortfolioAsync(portfolioGuid);
+        
+        if (portfolioResponse == null)
+        {
+            return NotFound(); // If the portfolio is not found, return a 404 (this should never happen due to the previous method call)
+        }
+
+        PortfolioViewModel portfolio = new()
+        {
+            Day = currentDay,
+            Balance = portfolioResponse.Balance,
+            PortfolioStocks = portfolioResponse.PortfolioStocks,
+            Transactions = portfolioResponse.Transactions
+        };
+
+        return View(portfolio);
     }
 
     [HttpPost]

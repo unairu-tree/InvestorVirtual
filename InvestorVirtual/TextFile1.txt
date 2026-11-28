@@ -1,0 +1,47 @@
+// Промени в контролера
+public class AdminController : Controller
+{
+    private readonly UserManager _userManager;
+    private readonly IMemoryCache _cache; // Зарежда се този кеш или IDistributedCache, ако се ползват няколко сървъра или load balancer-и 
+
+    public AdminController(UserManager userManager, IMemoryCache cache)
+    {
+        _userManager = userManager;
+        _cache = cache;
+    }
+
+    public async Task<IActionResult> DeleteUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return NotFound();
+
+        var result = await _userManager.DeleteAsync(user);
+        if (result.Succeeded)
+        {
+            // Ако е бил изтрит, се добавя в кеша със същата дължина от 30 минути
+            _cache.Set($"DeletedUser_{userId}", true, TimeSpan.FromMinutes(30));
+            return RedirectToAction("UserList");
+        }
+
+        return View();
+    }
+}
+
+// В Program.cs
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    // При извикване на VlidatePrincipal
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+        var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // Ако потребителя е бил изтрит и добавен към сървър кеша му reject-ва principal-а и го signout-ва
+        // Би трябвало да се държи като куки с 0 трайност НО САМО ЗА ИЗТРИТИЯ ПОТРЕБИТЕЛ
+        if (userId != null && cache.TryGetValue($"DeletedUser_{userId}", out _))
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
+});
