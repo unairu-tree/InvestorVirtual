@@ -8,6 +8,10 @@ public class PortfolioViewModel
 
     public decimal Balance { get; set; }
 
+    public decimal HoldingsValue { get; set; }
+
+    public decimal TotalPortfolioValue { get; set; }
+
     public IEnumerable<PortfolioStockResponseModel> PortfolioStocks { get; set; } = new List<PortfolioStockResponseModel>();
 
     public IEnumerable<TransactionResponseModel> Transactions { get; set; } = new List<TransactionResponseModel>();

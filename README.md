@@ -148,7 +148,7 @@ InvestorVirtual/
 - [x] Theme changing, including pallets and light/dark mode
 - [ ] Charts for visualizing stock data (using Chart.js or similar)
 - [ ] Interactive investing with virtual currency
-- [ ] Day cycle simulation for stock market (using background services)
+- [x] Day cycle simulation for stock market (using background services)
 - [ ] Role specific actions and management (ASP.NET Identity)
 
 ---

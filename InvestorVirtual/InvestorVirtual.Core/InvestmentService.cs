@@ -247,6 +247,7 @@ public class InvestmentService(
                 .OrderBy(ps => ps.Stock.Ticker) // Default ordering by ticker. Useful for alphabetical ticker ordering on watchlist and owned shares
                 .Select(ps => new PortfolioStockResponseModel
                 {
+                    StockId = ps.StockId,
                     Ticker = ps.Stock.Ticker,
                     CompanyName = ps.Stock.CompanyName,
                     LogoPath = ps.Stock.LogoPath,
@@ -274,6 +275,49 @@ public class InvestmentService(
                 .ToList()
         })
         .FirstOrDefaultAsync();
+    }
+
+    // Uses the information from the portfolio response model from the controller to run metric calculations
+    public async Task<PortfolioMetricsResponseModel> CalculatePortfolioMetricsAsync(PortfolioResponseModel portfolio, int currentDay)
+    {
+        List<PortfolioStockResponseModel> ownedStocks = portfolio.PortfolioStocks
+            .Where(s => s.SharesOwned > 0m || s.IsOwned)
+            .ToList();
+
+        List<int> ownedStockIds = ownedStocks
+            .Select(s => s.StockId)
+            .Distinct()
+            .ToList();
+
+        List<Event> currentEvents = await eventRepository
+            .AllAsNoTracking()
+            .Include(e => e.Price)
+            .Where(e => !e.IsDeleted && ownedStockIds.Contains(e.StockId))
+            .ToListAsync();
+
+        decimal holdingsValue = 0m;
+        int skipMilestones = Math.Max(0, currentDay - 1); // Using Math.Max in case current day is ever 0 or negative
+
+        foreach (var stock in ownedStocks)
+        {
+            Event? latestEvent = currentEvents
+                .Where(e => e.StockId == stock.StockId)
+                .OrderBy(e => e.Date)
+                .Skip(skipMilestones)
+                .Take(1)
+                .FirstOrDefault();
+
+            decimal currentPrice = latestEvent?.Price?.PriceValue ?? 0m;
+            holdingsValue += stock.SharesOwned * currentPrice;
+        }
+
+        decimal totalPortfolioValue = portfolio.Balance + holdingsValue;
+
+        return new PortfolioMetricsResponseModel
+        {
+            HoldingsValue = holdingsValue,
+            TotalPortfolioValue = totalPortfolioValue
+        };
     }
 
     // Resets the user's portfolio to the starting balance and removes all transactions

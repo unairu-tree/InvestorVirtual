@@ -1,37 +1,37 @@
 html {
-  font-size: 14px;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+    html {
+        font-size: 16px;
+    }
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    position: relative;
+    min-height: 100%;
 }
 
 body {
-  background-color: var(--terminal-bg);
-  color: var(--terminal-text);
-  font-family: 'Inter Variable', sans-serif;
-  font-weight: 400;
-  font-style: normal;
+    background-color: var(--terminal-bg);
+    color: var(--terminal-text);
+    font-family: 'Inter Variable', sans-serif;
+    font-weight: 400;
+    font-style: normal;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    color: var(--bs-secondary-color);
+    text-align: end;
 }
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    text-align: start;
 }
 
 /* CUSTOM - AI ASSISTED */
@@ -82,7 +82,6 @@ body {
     --terminal-shadow: none;
     --terminal-accent: rgba(234, 179, 8, 0.85);
     --terminal-glow: rgba(234, 179, 8, 0.25);
-
     /* Navbar vibrant gradient */
     --navbar-bg: linear-gradient(90deg, rgba(45, 55, 72, 0.9) 0%, rgba(90, 80, 45, 0.85) 50%, rgba(138, 105, 20, 0.9) 100%);
     --navbar-border: rgba(180, 140, 30, 0.25);
@@ -96,21 +95,18 @@ body {
     --auth-btn-hover: #eab308;
     --auth-btn-text: #111827;
 }
+
     .theme-vaulted-gold.light-mode {
         --terminal-bg: #f8f9fa;
         --terminal-card-bg: #f5f0e6;
         --terminal-text: #212529;
         --terminal-border: #ced4da;
-
         /* Tiered Light-Mode Shadows */
-        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3) , 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
-        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2) , 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
-        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15) , 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
-
+        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3), 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
+        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2), 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
+        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15), 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
         --navbar-text: #ffffff;
-
         --muted-banner-text: #111827;
-
         --auth-label-focus: #b45309;
         --auth-text: #212529;
         --auth-placeholder: rgba(33, 37, 41, 0.6);
@@ -124,33 +120,27 @@ body {
     --terminal-shadow: none;
     --terminal-accent: rgba(168, 85, 247, 0.85);
     --terminal-glow: rgba(168, 85, 247, 0.25);
-
     --navbar-bg: linear-gradient(135deg, rgba(35, 18, 58, 0.95) 0%, rgba(70, 25, 120, 0.9) 50%, rgba(168, 85, 247, 0.85) 100%);
     --navbar-border: rgba(168, 85, 247, 0.35);
-   
     --muted-bg-gradient: linear-gradient(135deg, rgba(25, 12, 42, 0.6) 0%, rgba(55, 20, 95, 0.35) 50%, rgba(168, 85, 247, 0.2) 100%);
     --muted-banner-text: #ffffff;
-    
     --auth-input-border: rgba(192, 132, 252, 0.6);
     --auth-input-focus: #c084fc;
     --auth-btn-bg: #a855f7;
     --auth-btn-hover: #c084fc;
     --auth-btn-text: #ffffff;
 }
+
     .theme-cyber-dusk.light-mode {
         --terminal-bg: #f3f1f7;
         --terminal-card-bg: #eee5fb;
         --terminal-text: #1f1933;
         --terminal-border: #d0c8e3;
-
-        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3) , 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
-        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2) , 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
-        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15) , 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
-
+        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3), 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
+        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2), 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
+        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15), 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
         --navbar-text: #ffffff;
-
         --muted-banner-text: #111827;
-
         --auth-label-focus: #7e22ce;
         --auth-text: #1f1933;
         --auth-placeholder: rgba(31, 25, 51, 0.6);
@@ -165,33 +155,27 @@ body {
     --terminal-shadow: none;
     --terminal-accent: rgba(16, 185, 129, 0.85);
     --terminal-glow: rgba(16, 185, 129, 0.25);
-    
     --navbar-bg: linear-gradient(135deg, rgba(185, 28, 28, 0.9) 0%, rgba(180, 130, 20, 0.85) 35%, rgba(132, 204, 22, 0.9) 70%, rgba(16, 185, 129, 0.9) 100%);
     --navbar-border: rgba(132, 204, 22, 0.35);
-    
     --muted-bg-gradient: linear-gradient(135deg, rgba(140, 25, 25, 0.45) 0%, rgba(140, 100, 15, 0.3) 35%, rgba(132, 204, 22, 0.25) 70%, rgba(16, 185, 129, 0.2) 100%);
     --muted-banner-text: #ffffff;
-    
     --auth-input-border: rgba(16, 185, 129, 0.6);
     --auth-input-focus: #10b981;
     --auth-btn-bg: #10b981;
     --auth-btn-hover: #ef4444;
     --auth-btn-text: #042f2e;
 }
+
     .theme-crimson-emerald.light-mode {
         --terminal-bg: #fcf4f4;
         --terminal-card-bg: #f7e6e6;
         --terminal-text: #2a1515;
         --terminal-border: #e6bcbc;
-
-        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3) , 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
-        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2) , 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
-        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15) , 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
-
+        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3), 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
+        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2), 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
+        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15), 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
         --navbar-text: #ffffff;
-
         --muted-banner-text: #111827;
-
         --auth-label-focus: #047857;
         --auth-text: #2a1515;
         --auth-placeholder: rgba(42, 21, 21, 0.6);
@@ -205,31 +189,26 @@ body {
     --terminal-shadow: none;
     --terminal-accent: rgba(57, 255, 20, 0.85);
     --terminal-glow: rgba(57, 255, 20, 0.25);
-    
     --navbar-bg: linear-gradient(90deg, rgba(0, 191, 255, 0.9) 0%, rgba(30, 215, 120, 0.85) 50%, rgba(57, 255, 20, 0.85) 100%);
     --navbar-border: rgba(57, 255, 20, 0.35);
-    
     --muted-bg-gradient: linear-gradient(90deg, rgba(0, 191, 255, 0.45) 0%, rgba(30, 215, 120, 0.25) 50%, rgba(57, 255, 20, 0.18) 100%);
     --muted-banner-text: #ffffff;
-    
     --auth-input-border: rgba(57, 255, 20, 0.6);
     --auth-input-focus: #39ff14;
     --auth-btn-bg: #39ff14;
     --auth-btn-hover: #00bfff;
     --auth-btn-text: #051405;
 }
+
     .theme-sky-mint.light-mode {
         --terminal-bg: #f0f9ff;
         --terminal-card-bg: #e2f0fe;
         --terminal-text: #0c233b;
         --terminal-border: #bae6fd;
-
-        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3) , 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
-        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2) , 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
-        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15) , 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
-
+        --shadow-rich: 0 7px 20px 5px rgba(0, 0, 0, 0.3), 0 4px 10px 3px rgba(0, 0, 0, 0.15) !important;
+        --shadow-light: 0 0 20px 2px rgba(0, 0, 0, 0.2), 0 0 10px 1px rgba(0, 0, 0, 0.1) !important;
+        --shadow-subtle: 0 0 20px 1px rgba(0, 0, 0, 0.15), 0 0 10px 0 rgba(0, 0, 0, 0.05) !important;
         --muted-banner-text: #111827;
-
         --auth-label-focus: #0077b6;
         --auth-text: #0c233b;
         --auth-placeholder: rgba(12, 35, 59, 0.6);
@@ -319,27 +298,55 @@ html.light-mode .mode-toggle-btn.active img.icon-svg {
     filter: invert(1); /* Keeps it white if the active button has a dark background */
 }
 
-/* WILL BE DEPRECATED SOON */
-/* Helper class to apply theme variables to test containers */
-.theme-test-container {
-    background: var(--muted-bg-gradient);
-    border: 1px solid var(--navbar-border);
-    border-radius: 12px;
-    padding: 2rem;
-    margin-bottom: 2rem;
-    color: #ffffff;
+/* Base detail icons: smooth transition across modes/states */
+.detail-icon,
+.detail-trend-icon {
+    transition: filter 160ms ease;
 }
-.theme-banner-box {
-    background: var(--navbar-bg);
-    border: 1px solid var(--navbar-border);
-    border-radius: 8px;
-    padding: 1.5rem;
-    color: #ffffff;
-    font-weight: 600;
-    text-align: center;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+
+/* Light mode: invert white-stroke detail icons to dark */
+html.light-mode img.detail-icon {
+    filter: invert(1);
 }
-/* WILL BE DEPRECATED SOON */
+
+    /* Remove-from-watchlist icon (on orange button): always dark/black in both modes */
+    img.detail-icon.detail-icon-remove,
+    html.light-mode img.detail-icon.detail-icon-remove {
+        filter: brightness(0) saturate(100%);
+    }
+
+/* Trend icon (bullish/bearish): dark when hovering dark-mode card (badge turns light) */
+:root:not(.light-mode) .card:hover img.detail-trend-icon,
+.badge:hover img.detail-trend-icon,
+.list-group-item:hover img.detail-trend-icon {
+    filter: brightness(0) saturate(100%);
+}
+
+/* In light mode, keep white arrow on green/red badges, or invert to white if card hover makes badge dark */
+html.light-mode .card:hover img.detail-trend-icon {
+    filter: brightness(0) invert(1);
+}
+
+.portfolio-icon {
+    transition: filter 160ms ease;
+}
+
+/* Invert white icons to dark in light mode */
+html.light-mode img.portfolio-icon {
+    filter: invert(1);
+}
+
+    /* Optional: if restart.svg sits inside a bright accent button (like gold/mint/warning), force dark */
+    img.portfolio-icon.portfolio-icon-reset,
+    html.light-mode img.portfolio-icon.portfolio-icon-reset {
+        filter: brightness(0) saturate(100%);
+    }
+
+    /* Keep reset icon dark against the bright warning/gold button in both modes */
+    img.portfolio-icon.portfolio-icon-reset,
+    html.light-mode img.portfolio-icon.portfolio-icon-reset {
+        filter: brightness(0) saturate(100%);
+    }
 
 /* GENERAL STYLES AND EFFECTS */
 

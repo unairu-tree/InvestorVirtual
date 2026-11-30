@@ -120,8 +120,10 @@ public class InvestmentController(
             return BadRequest(); // If the user is not logged in, return a bad request (this should never happen due to the [Authorize] attribute on the base controller)
         }
 
-        string portfolioGuid = await investmentService.GetOrCreatePortfolioGuidAsync(userId!); // Even though we can use the user ID to directly fetch the portfolio, we use this method to make sure a portfolio gets created if that is where the user visits first
+        // Even though we can use the user ID to directly fetch the portfolio, we use this method to make sure a portfolio gets created if that is where the user visits first
+        string portfolioGuid = await investmentService.GetOrCreatePortfolioGuidAsync(userId!);
 
+        // Pulls the portfolio details for projecting into the viewmodel
         PortfolioResponseModel? portfolioResponse = await investmentService.GetPortfolioAsync(portfolioGuid);
         
         if (portfolioResponse == null)
@@ -129,10 +131,15 @@ public class InvestmentController(
             return NotFound(); // If the portfolio is not found, return a 404 (this should never happen due to the previous method call)
         }
 
+        // Sends the portfolio back so metric calculations can be made
+        PortfolioMetricsResponseModel portfolioMetrics = await investmentService.CalculatePortfolioMetricsAsync(portfolioResponse, currentDay);
+
         PortfolioViewModel portfolio = new()
         {
             Day = currentDay,
             Balance = portfolioResponse.Balance,
+            HoldingsValue = portfolioMetrics.HoldingsValue,
+            TotalPortfolioValue = portfolioMetrics.TotalPortfolioValue,
             PortfolioStocks = portfolioResponse.PortfolioStocks,
             Transactions = portfolioResponse.Transactions
         };
@@ -149,7 +156,7 @@ public class InvestmentController(
         // If the day is equal to or higher than 10 notifies the user that they are on the last day of simulation
         if (currentDay >= 10)
         {
-            TempData["Message"] = "Simulation is already at Day 10!";
+            TempData["ErrorMessage"] = "Simulation is already at Day 10!";
             return RedirectToAction(nameof(Portfolio));
         }
 
@@ -159,7 +166,7 @@ public class InvestmentController(
         if (newDay == 10)
         {
             // If the new value is 10 it notifies the user they reached the last day of the simulation
-            TempData["Message"] = "You have reached Day 10! Simulation complete.";
+            TempData["SuccessMessage"] = "You have reached Day 10! Simulation complete.";
         }
         else
         {

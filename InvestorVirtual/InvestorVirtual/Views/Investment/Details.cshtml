@@ -75,7 +75,12 @@
                     </button>
                     <form asp-action="ToggleWatchlist" asp-route-ticker="@Model.Ticker" method="post" class="flex-grow-1">
                         <button type="submit" class="btn @(Model.IsInWatchlist ? "btn-warning" : "btn-outline-warning") fw-bold py-2 px-4 w-100">
-                            @(Model.IsInWatchlist ? "★ Remove from Watchlist" : "⭐ Add to Watchlist")
+                            <img src="@Url.Content(Model.IsInWatchlist ? "~/images/icons/remove_watchlist.svg" : "~/images/icons/add_watchlist.svg")"
+                                 alt=""
+                                 class="detail-icon @(Model.IsInWatchlist ? "detail-icon-remove" : "")"
+                                 style="width: 20px; height: 20px; object-fit: contain;"
+                                 asp-append-version="true" />
+                            <span>@(Model.IsInWatchlist ? "Remove from Watchlist" : "Add to Watchlist")</span>
                         </button>
                     </form>
                 </div>
@@ -86,7 +91,14 @@
 
     <!-- Middle Section: Description -->
     <div class="card terminal-card border p-4 rounded-4 shadow-sm mb-4">
-        <h5 class="fw-bold mb-2 glow-text" style="color: var(--terminal-text);">📖 Company Overview</h5>
+        <h5 class="fw-bold mb-2 glow-text d-inline-flex align-items-center gap-2" style="color: var(--terminal-text);">
+            <img src="@Url.Content("~/images/icons/company_overview.svg")"
+                 alt=""
+                 class="detail-icon"
+                 style="width: 25px; height: 25px; object-fit: contain;"
+                 asp-append-version="true" />
+            <span>Company Overview</span>
+        </h5>
         <p class="mb-0 lh-base" style="color: var(--terminal-text); opacity: 0.9;">
             @Model.ShortDescription
         </p>
@@ -98,7 +110,14 @@
         <!-- Left: News & Events -->
         <div class="col-lg-6">
             <div class="card terminal-card border p-4 rounded-4 h-100 shadow-sm">
-                <h4 class="mb-3 pb-2 glow-text" style="color: var(--terminal-text); border-bottom: 1px solid var(--terminal-border);">📰 Company News & Events</h4>
+                <h4 class="mb-3 pb-2 glow-text d-flex align-items-center gap-2" style="color: var(--terminal-text); border-bottom: 1px solid var(--terminal-border);">
+                    <img src="@Url.Content("~/images/icons/events_and_news.svg")"
+                         alt=""
+                         class="detail-icon"
+                         style="width: 25px; height: 25px; object-fit: contain;"
+                         asp-append-version="true" />
+                    <span>Company News & Events</span>
+                </h4>
                 @if (Model.Events != null && Model.Events.Any())
                 {
                     <div class="d-flex flex-column gap-3">
@@ -132,7 +151,14 @@
         <!-- Right: Metrics & Insight -->
         <div class="col-lg-6">
             <div class="card terminal-card border p-4 rounded-4 h-100 shadow-sm">
-                <h4 class="mb-3 pb-2 glow-text" style="color: var(--terminal-text); border-bottom: 1px solid var(--terminal-border);">📊 Performance Metrics</h4>
+                <h4 class="mb-3 pb-2 glow-text d-flex align-items-center gap-2" style="color: var(--terminal-text); border-bottom: 1px solid var(--terminal-border);">
+                    <img src="@Url.Content("~/images/icons/performance_metrics.svg")"
+                         alt=""
+                         class="detail-icon"
+                         style="width: 25px; height: 25px; object-fit: contain;"
+                         asp-append-version="true" />
+                    <span>Performance Metrics</span>
+                </h4>
                 <ul class="list-group list-group-flush bg-transparent mb-4">
                     <li class="list-group-item bg-transparent d-flex justify-content-between px-0 py-2" style="border-bottom: 1px solid var(--terminal-border);">
                         <span style="color: var(--terminal-text); opacity: 0.7;">Daily Volume:</span>
@@ -140,8 +166,13 @@
                     </li>
                     <li class="list-group-item bg-transparent d-flex justify-content-between px-0 py-2" style="border-bottom: 1px solid var(--terminal-border);">
                         <span style="color: var(--terminal-text); opacity: 0.7;">Volume Trend:</span>
-                        <span class="badge @(Model.IsBullishVolume ? "bg-success" : "bg-danger")">
-                            @(Model.IsBullishVolume ? "Bullish 📈" : "Bearish 📉")
+                        <span class="badge @(Model.IsBullishVolume ? "bg-success" : "bg-danger") d-inline-flex align-items-center gap-1">
+                            <span>@(Model.IsBullishVolume ? "Bullish" : "Bearish")</span>
+                            <img src="@Url.Content(Model.IsBullishVolume ? "~/images/icons/bullish.svg" : "~/images/icons/bearish.svg")"
+                                 alt=""
+                                 class="detail-trend-icon"
+                                 style="width: 15px; height: 15px; object-fit: contain;"
+                                 asp-append-version="true" />
                         </span>
                     </li>
                     <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-2" style="border-bottom: 1px solid var(--terminal-border);">
@@ -152,7 +183,14 @@
                     </li>
                 </ul>
 
-                <h5 class="mb-2 glow-text" style="color: var(--terminal-text);">💡 Analyst Insight</h5>
+                <h5 class="mb-2 glow-text d-inline-flex align-items-center gap-2" style="color: var(--terminal-text);">
+                    <img src="@Url.Content("~/images/icons/analysist.svg")"
+                         alt=""
+                         class="detail-icon"
+                         style="width: 25px; height: 25px; object-fit: contain;"
+                         asp-append-version="true" />
+                    <span>Analyst Insight</span>
+                </h5>
                 @if (latestEvent?.Analysis != null)
                 {
                     <div class="d-flex justify-content-between align-items-center mb-2 small">
