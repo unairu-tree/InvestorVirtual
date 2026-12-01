@@ -68,22 +68,4 @@ else if (TempData["ErrorMessage"] != null)
     }
 </style>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const toast = document.getElementById("terminal-toast");
-        if (toast) {
-            // Slide in smoothly after load
-            setTimeout(() => {
-                toast.classList.add("show");
-            }, 100);
-
-            // Automatically slide out and remove after 4 seconds
-            setTimeout(() => {
-                toast.classList.remove("show");
-                setTimeout(() => {
-                    toast.remove();
-                }, 400);
-            }, 4000);
-        }
-    });
-</script>
+<script src="~/js/terminal-toast.js" asp-append-version="true"></script>

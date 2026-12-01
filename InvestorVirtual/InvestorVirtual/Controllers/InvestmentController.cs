@@ -80,35 +80,6 @@ public class InvestmentController(
         return View(detailsViewModel);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> ToggleWatchlist(string ticker)
-    {
-        string? userId = GetUserId();
-
-        if (string.IsNullOrEmpty(userId))
-        {
-            return RedirectToPage("/Account/Login", new { area = "Identity" });
-        }
-
-        // Fetches the portfolio GUID for the user, creating one if it doesn't exist
-        string portfolioGuid = await investmentService.GetOrCreatePortfolioGuidAsync(userId);
-
-        // Toggles the watchlist status for the asset and returns whether it was added or removed
-        bool isBookmarked = await investmentService.ToggleWatchlistAsync(portfolioGuid, ticker);
-
-        // Dynamically sets the TempData message based on whether the asset was added or removed from the watchlist
-        if (isBookmarked)
-        {
-            TempData["SuccessMessage"] = $"{ticker} added to your Watchlist!";
-        }
-        else
-        {
-            TempData["SuccessMessage"] = $"{ticker} removed from your Watchlist.";
-        }
-
-        return RedirectToAction(nameof(Details), new { ticker });
-    }
-
     [HttpGet]
     public async Task<IActionResult> Portfolio()
     {
@@ -152,17 +123,17 @@ public class InvestmentController(
     {
         // Gets the current day from the simulation
         int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
-
+    
         // If the day is equal to or higher than 10 notifies the user that they are on the last day of simulation
         if (currentDay >= 10)
         {
             TempData["ErrorMessage"] = "Simulation is already at Day 10!";
             return RedirectToAction(nameof(Portfolio));
         }
-
+    
         // Otherwise it advances the day and gets the new value
         int newDay = await simulationService.AdvanceDayAsync();
-
+    
         if (newDay == 10)
         {
             // If the new value is 10 it notifies the user they reached the last day of the simulation
@@ -173,29 +144,29 @@ public class InvestmentController(
             // Otherwise it notifies them which day out of 10 they are on right now
             TempData["SuccessMessage"] = $"Advanced to Day {newDay} of 10.";
         }
-
+    
         return RedirectToAction(nameof(Portfolio));
     }
-
+    
     [HttpPost]
     public async Task<IActionResult> ResetSimulation() // Accept no outside parameters to avoid parameter tampering
     {
         string? userId = GetUserId(); // Uses base controller method to get the user ID
-
+    
         if (string.IsNullOrEmpty(userId))
             return RedirectToPage("/Account/Login", new { area = "Identity" }); // If an attack is done without an actual user the logic will prompt the user to the log-in page
-
+    
         if (!await investmentService.PortfolioExistsAsync(userId)) // If by any chance they are able to send a false request I utilize the matching guids for user/portfolio and use the base controller's method-found user guid to check if a portfolio exits
             return NotFound(); // If not I return 404 (Will be changed to custom 404 later down the line for exam requirements)
-
+    
         try
         {
             // Resets simulation back to day 1
             await simulationService.ResetSimulationAsync(); // Days are seeded by default and method does not accept parameter as well, attacks shouldn't be able to break this
-
+    
             // Resets the user's portfolio balance and clears their transactions
             await investmentService.ResetSimulationAsync(userId);
-
+    
             TempData["SuccessMessage"] = "Simulation has been reset to Day 1."; // Displays a message
         }
         catch (Exception ex)
@@ -203,7 +174,7 @@ public class InvestmentController(
             logger.LogError(ex, "Error occurred while resetting the simulation for user {UserId}.", userId); // Logs the error with the user ID for debugging purposes
             TempData["ErrorMessage"] = "Something went wrong while resetting the simulation! Please try again.";
         }
-
+    
         return RedirectToAction(nameof(Portfolio)); // Returns to portfolio
     }
 }

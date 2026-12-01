@@ -73,16 +73,24 @@
                     <button type="button" class="btn btn-danger fw-bold py-2 px-4 flex-grow-1" data-bs-toggle="modal" data-bs-target="#sellModal">
                         Sell
                     </button>
-                    <form asp-action="ToggleWatchlist" asp-route-ticker="@Model.Ticker" method="post" class="flex-grow-1">
-                        <button type="submit" class="btn @(Model.IsInWatchlist ? "btn-warning" : "btn-outline-warning") fw-bold py-2 px-4 w-100">
-                            <img src="@Url.Content(Model.IsInWatchlist ? "~/images/icons/remove_watchlist.svg" : "~/images/icons/add_watchlist.svg")"
+                    <div class="flex-grow-1" id="watchlist-toggle-container">
+                        @Html.AntiForgeryToken()
+                        <button type="button"
+                                id="watchlistToggleBtn"
+                                data-ticker="@Model.Ticker"
+                                data-in-watchlist="@Model.IsInWatchlist.ToString().ToLowerInvariant()"
+                                data-add-icon="@Url.Content("~/images/icons/add_watchlist.svg")"
+                                data-remove-icon="@Url.Content("~/images/icons/remove_watchlist.svg")"
+                                class="btn @(Model.IsInWatchlist ? "btn-warning" : "btn-outline-warning") fw-bold py-2 px-4 w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                            <img id="watchlistToggleIcon"
+                                 src="@Url.Content(Model.IsInWatchlist ? "~/images/icons/remove_watchlist.svg" : "~/images/icons/add_watchlist.svg")"
                                  alt=""
                                  class="detail-icon @(Model.IsInWatchlist ? "detail-icon-remove" : "")"
                                  style="width: 20px; height: 20px; object-fit: contain;"
                                  asp-append-version="true" />
-                            <span>@(Model.IsInWatchlist ? "Remove from Watchlist" : "Add to Watchlist")</span>
+                            <span id="watchlistToggleText">@(Model.IsInWatchlist ? "Remove from Watchlist" : "Add to Watchlist")</span>
                         </button>
-                    </form>
+                    </div>
                 </div>
             </div>
 
@@ -225,4 +233,5 @@
 @section Scripts {
     <script src="~/js/investment-details/news-modal.js" asp-append-version="true"></script>
     <script src="~/js/investment-details/trade-modal.js" asp-append-version="true"></script>
+    <script src="~/js/investment-details/watchlist-toggle.js" asp-append-version="true"></script>
 }

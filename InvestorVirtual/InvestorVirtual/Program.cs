@@ -38,9 +38,10 @@ public class Program
         {
             options.AddPolicy(LocalDevAndSameOriginPolicy, policy =>
             {
-                // TODO: Configure CORS policy for local development and same-origin requests
-                policy.AllowAnyHeader()
-                      .AllowAnyMethod();
+                policy.WithOrigins("https://localhost:7043", "http://localhost:5159") // Replace with the actual ports the application uses (if needed)
+                      .AllowAnyHeader()
+                      .AllowAnyMethod()
+                      .AllowCredentials();
             });
         });
 
