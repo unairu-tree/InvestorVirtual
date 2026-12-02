@@ -45,6 +45,24 @@ function showTerminalToast(message, type = "success") {
 
 window.showTerminalToast = showTerminalToast;
 
+const PENDING_TOAST_KEY = "investorVirtual.pendingToast";
+
+function flushPendingTerminalToast() {
+    try {
+        const raw = sessionStorage.getItem(PENDING_TOAST_KEY);
+        if (!raw) return;
+
+        sessionStorage.removeItem(PENDING_TOAST_KEY);
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.message) {
+            showTerminalToast(String(parsed.message), parsed.type || "success");
+        }
+    } catch {
+        // Ignore malformed storage entries or storage restrictions
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     animateTerminalToast(document.getElementById("terminal-toast"));
+    flushPendingTerminalToast();
 });

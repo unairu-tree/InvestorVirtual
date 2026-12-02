@@ -5,6 +5,8 @@
     var latestEvent = Model?.Events?.LastOrDefault();
     var unitPriceInvariant = latestEvent?.Price?.PriceValue.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0.00";
     var unitPriceDisplay = latestEvent?.Price?.PriceValue.ToString("F2") ?? "0.00";
+    var availableCashInvariant = (Model?.AvailableCash ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var availableCashDisplay = (Model?.AvailableCash ?? 0m).ToString("F2");
 }
 
 <!-- Buy Modal -->
@@ -22,12 +24,22 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <form id="buyOrderForm" method="post" onsubmit="return false;" data-trade-mode="shares">
+            <form id="buyOrderForm" method="post" data-trade-mode="shares">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="buyTicker" name="Ticker" value="@Model.Ticker" />
+
                 <div class="modal-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2" style="border-bottom: 1px solid var(--terminal-border);">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid var(--terminal-border);">
                         <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Current Price</span>
                         <span class="fw-bold text-success fs-5">
                             $<span id="buyModalPrice" data-unit-price="@unitPriceInvariant">@unitPriceDisplay</span>
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Available Cash</span>
+                        <span class="small fw-semibold" style="color: var(--terminal-text);">
+                            $<span id="buyAvailableCash" data-available-cash="@availableCashInvariant">@availableCashDisplay</span>
                         </span>
                     </div>
 
@@ -40,8 +52,8 @@
                                    id="buyPrimaryInput"
                                    name="primaryAmount"
                                    class="form-control terminal-card fw-semibold"
-                                   min="1"
-                                   step="1"
+                                   min="0.00000001"
+                                   step="any"
                                    value="1"
                                    required />
                         </div>
@@ -64,19 +76,17 @@
                         </button>
                     </div>
 
-                    <!-- Secondary Readout Box (Styled like a price readout, updates dynamically) -->
+                    <!-- Secondary Readout Box -->
                     <div class="p-3 rounded-3 d-flex justify-content-between align-items-center mb-2" style="background-color: rgba(0, 0, 0, 0.2); border: 1px solid var(--terminal-border);">
                         <span id="buySecondaryLabel" class="small" style="color: var(--terminal-text); opacity: 0.75;">Estimated Total</span>
                         <span id="buySecondaryValue" class="fw-bold text-success fs-5">$0.00</span>
                     </div>
 
-                    <!-- Hidden normalized values ready for future C# / backend binding -->
-                    <input type="hidden" id="buyComputedShares" name="quantity" value="1" />
-                    <input type="hidden" id="buyComputedTotal" name="estimatedTotal" value="0.00" />
+                    <!-- Normalized Quantity bound to BuyStockInputModel.Quantity -->
+                    <input type="hidden" id="buyComputedShares" name="Quantity" value="1" />
+                    <input type="hidden" id="buyComputedTotal" value="0.00" />
 
-                    <div id="buyFrontendNotice" class="small text-warning mt-2 d-none">
-                        Frontend preview only — backend order execution will be wired up next.
-                    </div>
+                    <div id="buyValidationMessage" class="small text-danger mt-2 d-none" role="alert"></div>
                 </div>
 
                 <div class="modal-footer" style="border-top: 1px solid var(--terminal-border);">

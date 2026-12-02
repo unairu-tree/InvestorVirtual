@@ -5,6 +5,8 @@
     var latestEvent = Model?.Events?.LastOrDefault();
     var unitPriceInvariant = latestEvent?.Price?.PriceValue.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0.00";
     var unitPriceDisplay = latestEvent?.Price?.PriceValue.ToString("F2") ?? "0.00";
+    var ownedSharesInvariant = (Model?.OwnedShares ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var ownedSharesDisplay = (Model?.OwnedShares ?? 0m).ToString("0.####");
 }
 
 <!-- Sell Modal -->
@@ -22,12 +24,22 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <form id="sellOrderForm" method="post" onsubmit="return false;" data-trade-mode="shares">
+            <form id="sellOrderForm" method="post" data-trade-mode="shares">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="sellTicker" name="Ticker" value="@Model.Ticker" />
+
                 <div class="modal-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2" style="border-bottom: 1px solid var(--terminal-border);">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid var(--terminal-border);">
                         <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Current Price</span>
                         <span class="fw-bold text-danger fs-5">
                             $<span id="sellModalPrice" data-unit-price="@unitPriceInvariant">@unitPriceDisplay</span>
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Shares Owned</span>
+                        <span class="small fw-semibold" style="color: var(--terminal-text);">
+                            <span id="sellOwnedShares" data-owned-shares="@ownedSharesInvariant">@ownedSharesDisplay</span> shares
                         </span>
                     </div>
 
@@ -40,8 +52,8 @@
                                    id="sellPrimaryInput"
                                    name="primaryAmount"
                                    class="form-control terminal-card fw-semibold"
-                                   min="1"
-                                   step="1"
+                                   min="0.00000001"
+                                   step="any"
                                    value="1"
                                    required />
                         </div>
@@ -64,19 +76,17 @@
                         </button>
                     </div>
 
-                    <!-- Secondary Readout Box (Styled like a price readout, updates dynamically) -->
+                    <!-- Secondary Readout Box -->
                     <div class="p-3 rounded-3 d-flex justify-content-between align-items-center mb-2" style="background-color: rgba(0, 0, 0, 0.2); border: 1px solid var(--terminal-border);">
                         <span id="sellSecondaryLabel" class="small" style="color: var(--terminal-text); opacity: 0.75;">Estimated Proceeds</span>
                         <span id="sellSecondaryValue" class="fw-bold text-danger fs-5">$0.00</span>
                     </div>
 
-                    <!-- Hidden normalized values ready for future C# / backend binding -->
-                    <input type="hidden" id="sellComputedShares" name="quantity" value="1" />
-                    <input type="hidden" id="sellComputedTotal" name="estimatedTotal" value="0.00" />
+                    <!-- Normalized Quantity bound to SellStockInputModel.Quantity -->
+                    <input type="hidden" id="sellComputedShares" name="Quantity" value="1" />
+                    <input type="hidden" id="sellComputedTotal" value="0.00" />
 
-                    <div id="sellFrontendNotice" class="small text-warning mt-2 d-none">
-                        Frontend preview only — backend order execution will be wired up next.
-                    </div>
+                    <div id="sellValidationMessage" class="small text-danger mt-2 d-none" role="alert"></div>
                 </div>
 
                 <div class="modal-footer" style="border-top: 1px solid var(--terminal-border);">

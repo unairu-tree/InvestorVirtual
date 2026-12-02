@@ -1,5 +1,6 @@
 ﻿namespace InvestorVirtual.Services.Core.Contracts;
 
+using InvestorVirtual.Services.Core.Data.Investment.Request;
 using InvestorVirtual.Services.Core.Data.Investment.Response;
 
 // This is the interface inherited by the services responsible for passing data to the investment controller
@@ -35,8 +36,17 @@ public interface IInvestmentService
     // A method to get the portfolio tied to a user id and all of its associated data (watchlist, transactions, balance)
     Task<PortfolioResponseModel?> GetPortfolioAsync(string portfolioGuid);
 
+    // A method to get the balance of the user portfolio and shares owned for the current stock (used for buy/sell validations)
+    Task<HoldingsResponseModel> GetHoldingsAsync(string portfolioGuidOrUserId, string ticker);
+
     // A method that accepts a previous response model to make calculations on it (usually in a single pipeline with GetPortfolioAsync)
     Task<PortfolioMetricsResponseModel> CalculatePortfolioMetricsAsync(PortfolioResponseModel portfolio, int currentDay);
+
+    // A method to buy a stock and return a response model with the result of the operation
+    Task<TradeResultResponseModel> BuyStockAsync(BuyStockRequestModel request);
+
+    // A method to sell a stock and return a response model with the result of the operation
+    Task<TradeResultResponseModel> SellStockAsync(SellStockRequestModel request);
 
     // A method to restart the simulation - for the portfolio it sets balance back to default and clears all transactions, but keeps the watchlist
     Task ResetSimulationAsync(string portfolioGuidOrUserId);

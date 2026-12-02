@@ -1,10 +1,12 @@
 ﻿namespace InvestorVirtual.Services.Core;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 using InvestorVirtual.Data.Models;
 using InvestorVirtual.Data.Repository.Contracts;
 using InvestorVirtual.Services.Core.Contracts;
+using InvestorVirtual.Services.Core.Data.Investment.Request;
 using InvestorVirtual.Services.Core.Data.Investment.Response;
 
 using static InvestorVirtual.GCommon.ApplicationConstants;
@@ -15,7 +17,8 @@ public class InvestmentService(
     IEventRepository eventRepository,
     IPortfolioStockRepository portfolioStockRepository,
     IPortfolioRepository portfolioRepository,
-    ITransactionRepository transactionRepository
+    ITransactionRepository transactionRepository,
+    IDaySimulationRepository daySimulationRepository
     ) : IInvestmentService
 {
     // Fetching all assets with optional search and sector filters
@@ -55,6 +58,8 @@ public class InvestmentService(
     // Fetching a single asset by its ticker symbol
     public async Task<AssetsResponseModel?> GetAssetAsync(string ticker)
     {
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
         return await stockRepository
             .AllAsNoTracking()
             .Where(s => !s.IsDeleted && s.Ticker == ticker)
@@ -120,6 +125,8 @@ public class InvestmentService(
     // Toggling a stock in the user's watchlist. If it exists, it removes it; if it doesn't exist, it adds it.
     public async Task<bool> ToggleWatchlistAsync(string portfolioGuidOrUserId, string ticker)
     {
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
         // Finds a non-deleted stock with the given ticker
         Stock? stock = await stockRepository
             .AllAsNoTracking()
@@ -176,6 +183,8 @@ public class InvestmentService(
     // Checks if a stock is in the user's watchlist for displaying the correct button state in the UI
     public async Task<bool> IsInWatchlistAsync(string portfolioGuidOrUserId, string ticker)
     {
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
         return await portfolioStockRepository
             .AllAsNoTracking()
             .AnyAsync(ps => ps.PortfolioGuid == portfolioGuidOrUserId
@@ -187,6 +196,8 @@ public class InvestmentService(
     // Checks if a stock is owned by the user for displaying the correct button state in the UI
     public async Task<bool> IsOwnedAsync(string portfolioGuidOrUserId, string ticker)
     {
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
         return await portfolioStockRepository
             .AllAsNoTracking()
             .AnyAsync(ps => ps.PortfolioGuid == portfolioGuidOrUserId
@@ -225,7 +236,7 @@ public class InvestmentService(
         // Checks to see if a portfolio exists
         Portfolio? portfolio = await portfolioRepository
             .AllAsNoTracking()
-            .FirstOrDefaultAsync(p => p.Guid == guid);
+            .FirstOrDefaultAsync(p => p.Guid == guid && !p.IsDeleted);
 
         if (portfolio == null)
             return false; // If not - return false
@@ -277,6 +288,32 @@ public class InvestmentService(
         .FirstOrDefaultAsync();
     }
 
+    // Fetches the user's portfolio balance and shares owned for a specific stock, used for buy/sell validations
+    public async Task<HoldingsResponseModel> GetHoldingsAsync(string portfolioGuidOrUserId, string ticker)
+    {
+        // Portfolio is confirmed to exist by usage of the PortfolioExistsAsync method in the API controller (buy and sell)
+
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
+        decimal availableCash = await portfolioRepository
+            .AllAsNoTracking()
+            .Where(p => p.Guid == portfolioGuidOrUserId)
+            .Select(p => p.Balance)
+            .FirstOrDefaultAsync();
+
+        decimal ownedShares = await portfolioStockRepository
+            .AllAsNoTracking()
+            .Where(ps => ps.PortfolioGuid == portfolioGuidOrUserId && ps.Stock.Ticker == ticker)
+            .Select(ps => ps.SharesOwned)
+            .FirstOrDefaultAsync();
+
+        return new HoldingsResponseModel
+        {
+            AvailableCash = availableCash,
+            OwnedShares = ownedShares
+        };
+    }
+
     // Uses the information from the portfolio response model from the controller to run metric calculations
     public async Task<PortfolioMetricsResponseModel> CalculatePortfolioMetricsAsync(PortfolioResponseModel portfolio, int currentDay)
     {
@@ -318,6 +355,281 @@ public class InvestmentService(
             HoldingsValue = holdingsValue,
             TotalPortfolioValue = totalPortfolioValue
         };
+    }
+
+    // Executes a buy order for a stock, updating the user's portfolio and transaction history
+    public async Task<TradeResultResponseModel> BuyStockAsync(BuyStockRequestModel request)
+    {
+        // Validating the request to ensure it is not null, has a valid ticker, and a positive quantity
+        if (request == null || string.IsNullOrWhiteSpace(request.Ticker) || request.Quantity <= 0m)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Invalid request."
+            };
+        }
+
+        string ticker = request.Ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
+        // Not validating day since it is not passed in the request and is fetched from the DB instead, so it will always be valid
+        int currentDay = await daySimulationRepository
+            .AllAsNoTracking()
+            .Select(d => d.Day)
+            .FirstOrDefaultAsync();
+
+        // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
+        Stock? stock = await stockRepository
+            .AllAsNoTracking()
+            .FirstOrDefaultAsync(s => s.Ticker == ticker && !s.IsDeleted);
+
+        Portfolio? portfolio = await portfolioRepository
+            .All()
+            .FirstOrDefaultAsync(p => p.Guid == request.UserId && !p.IsDeleted);
+
+        if (stock == null || portfolio == null)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = portfolio == null
+                        ? "Portfolio not found."
+                        : "Stock not found."
+            };
+        }
+
+        // Fetching the current price of the stock based on the latest event for the current day
+        decimal currentPrice = await eventRepository
+            .AllAsNoTracking()
+            .Where(e => !e.IsDeleted && e.StockId == stock.Id)
+            .OrderBy(e => e.Date)
+            .Skip(Math.Max(0, currentDay - 1)) // Using Math.Max in case current day is ever 0 or negative
+            .Select(e => e.Price.PriceValue)
+            .FirstOrDefaultAsync();
+
+        if (currentPrice <= 0m)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Current price is invalid."
+            };
+        }
+
+        // Calculating the total cost of the purchase based on the current price and requested quantity
+        decimal totalCost = currentPrice * request.Quantity;
+
+        // Starting a database transaction to ensure atomicity of the buy operation
+        await using IDbContextTransaction dbTransaction = await portfolioRepository.BeginTransactionAsync();
+
+        try
+        {
+            // Checking if the user has sufficient funds to complete the purchase
+            if (totalCost > portfolio.Balance)
+            {
+                return new TradeResultResponseModel
+                {
+                    Success = false,
+                    ErrorMessage = "Insufficient funds."
+                };
+            }
+
+            portfolio.Balance -= totalCost;
+
+            // Checking if the stock is already in the user's portfolio, and if so, updating the shares owned; otherwise, creating a new portfolio stock entry
+            PortfolioStock? portfolioStock = await portfolioStockRepository
+                .All()
+                .FirstOrDefaultAsync(ps => ps.PortfolioGuid == portfolio.Guid && ps.StockId == stock.Id);
+
+            if (portfolioStock == null)
+            {
+                portfolioStock = new PortfolioStock
+                {
+                    PortfolioGuid = portfolio.Guid,
+                    StockId = stock.Id,
+                    SharesOwned = request.Quantity,
+                    IsInWatchlist = false
+                };
+
+                await portfolioStockRepository.AddAsync(portfolioStock);
+
+            }
+            else
+            {
+                portfolioStock.SharesOwned += request.Quantity;
+            }
+
+            // Creating a new transaction record to log the buy order
+            Transaction newTransaction = new Transaction
+            {
+                PortfolioId = portfolio.Guid,
+                StockId = stock.Id,
+                Shares = request.Quantity,
+                PricePerShare = currentPrice,
+                MilestoneStep = currentDay,
+                IsBuyOrder = true
+            };
+
+            // Adding the new transaction to the database and committing the transaction to ensure all changes are saved atomically
+            await transactionRepository.AddAsync(newTransaction);
+            await portfolioRepository.SaveChangesAsync();
+            await dbTransaction.CommitAsync();
+
+            // Determining the correct word to use for "share" based on the quantity purchased for proper grammar in the response message
+            string shareWord = request.Quantity == 1m ? "share" : "shares";
+
+            // Returning a successful response indicating the purchase was completed
+            return new TradeResultResponseModel
+            {
+                Success = true,
+                Message = $"Bought {request.Quantity:0.########} {shareWord} of {ticker}."
+            };
+        }
+        catch
+        {
+            // Rolling back the transaction in case of any errors during the buy operation to ensure data integrity
+            await dbTransaction.RollbackAsync();
+
+            // Returning a failure response indicating that the buy order could not be completed due to a database error
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Could not complete buy order due to a database error."
+            };
+        }
+    }
+
+    // Executes a sell order for a stock, updating the user's portfolio and transaction history
+    public async Task<TradeResultResponseModel> SellStockAsync(SellStockRequestModel request)
+    {
+        // Validating the request to ensure it is not null, has a valid ticker, and a positive quantity
+        if (request == null || string.IsNullOrWhiteSpace(request.Ticker) || request.Quantity <= 0m)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Invalid request."
+            };
+        }
+
+        string ticker = request.Ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
+        // Not validating day since it is not passed in the request and is fetched from the DB instead, so it will always be valid
+        int currentDay = await daySimulationRepository
+            .AllAsNoTracking()
+            .Select(d => d.Day)
+            .FirstOrDefaultAsync();
+
+        // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
+        Stock? stock = await stockRepository
+            .AllAsNoTracking()
+            .FirstOrDefaultAsync(s => s.Ticker == ticker && !s.IsDeleted);
+
+        Portfolio? portfolio = await portfolioRepository
+            .All()
+            .FirstOrDefaultAsync(p => p.Guid == request.UserId && !p.IsDeleted);
+
+        if (stock == null || portfolio == null)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = portfolio == null
+                        ? "Portfolio not found."
+                        : "Stock not found."
+            };
+        }
+
+        // Fetching the current price of the stock based on the latest event for the current day
+        decimal currentPrice = await eventRepository
+            .AllAsNoTracking()
+            .Where(e => !e.IsDeleted && e.StockId == stock.Id)
+            .OrderBy(e => e.Date)
+            .Skip(Math.Max(0, currentDay - 1)) // Using Math.Max in case current day is ever 0 or negative
+            .Select(e => e.Price.PriceValue)
+            .FirstOrDefaultAsync();
+
+        if (currentPrice <= 0m)
+        {
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Current price is invalid."
+            };
+        }
+
+        // Calculating the total proceeds from the sale based on the current price and requested quantity
+        decimal totalProceeds = currentPrice * request.Quantity;
+
+        // Starting a database transaction to ensure atomicity of the buy operation
+        await using IDbContextTransaction dbTransaction = await portfolioRepository.BeginTransactionAsync();
+
+        try
+        {
+            // Checking if the user owns enough shares of the stock to complete the sale
+            PortfolioStock? portfolioStock = await portfolioStockRepository
+                .All()
+                .FirstOrDefaultAsync(ps => ps.PortfolioGuid == portfolio.Guid && ps.StockId == stock.Id);
+
+            if (portfolioStock == null || portfolioStock.SharesOwned < request.Quantity)
+            {
+                return new TradeResultResponseModel
+                {
+                    Success = false,
+                    ErrorMessage = portfolioStock == null
+                        ? "You do not own any shares of this stock."
+                        : "Insufficient shares to sell."
+                };
+
+            }
+
+            portfolioStock.SharesOwned -= request.Quantity;
+            portfolio.Balance += totalProceeds;
+
+            // If the user has sold all shares of the stock and it is not in their watchlist, remove the portfolio stock entry entirely
+            if (portfolioStock.SharesOwned == 0m && !portfolioStock.IsInWatchlist)
+            {
+                portfolioStockRepository.Remove(portfolioStock);
+            }
+
+            // Creating a new transaction record to log the buy order
+            Transaction newTransaction = new Transaction
+            {
+                PortfolioId = portfolio.Guid,
+                StockId = stock.Id,
+                Shares = request.Quantity,
+                PricePerShare = currentPrice,
+                MilestoneStep = currentDay,
+                IsBuyOrder = false
+            };
+
+            // Adding the new transaction to the database and committing the transaction to ensure all changes are saved atomically
+            await transactionRepository.AddAsync(newTransaction);
+            await portfolioRepository.SaveChangesAsync();
+            await dbTransaction.CommitAsync();
+
+            // Determining the correct word to use for "share" based on the quantity purchased for proper grammar in the response message
+            string shareWord = request.Quantity == 1m ? "share" : "shares";
+
+            // Returning a successful response indicating the purchase was completed
+            return new TradeResultResponseModel
+            {
+                Success = true,
+                Message = $"Sold {request.Quantity:0.########} {shareWord} of {ticker}."
+            };
+        }
+        catch
+        {
+            // Rolling back the transaction in case of any errors during the buy operation to ensure data integrity
+            await dbTransaction.RollbackAsync();
+
+            // Returning a failure response indicating that the buy order could not be completed due to a database error
+            return new TradeResultResponseModel
+            {
+                Success = false,
+                ErrorMessage = "Could not complete sale order due to a database error."
+            };
+        }
     }
 
     // Resets the user's portfolio to the starting balance and removes all transactions

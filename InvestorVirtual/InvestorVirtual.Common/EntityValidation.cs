@@ -5,10 +5,13 @@ public static class EntityValidation
     public static class Stock
     {
         public const int TickerMaxLength = 10;
+        public const int TickerMinLength = 1;
         public const int CompanyNameMaxLength = 100;
         public const int ShortDescriptionMaxLength = 1000;
         public const int SectorMaxLength = 50;
         public const int LogoPathMaxLength = 100;
+        public const string MinBuyShares = "0,00000001";
+        public const string MaxBuyShares = "9999999999";
     }
     
     public static class News

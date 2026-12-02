@@ -3,6 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using InvestorVirtual.Data.Repository.Contracts.Common;
+using Microsoft.EntityFrameworkCore.Storage;
 
 public abstract class BaseRepository<TEntity>(ApplicationDbContext context) : IRepository<TEntity>, IDisposable
     where TEntity : class
@@ -75,5 +76,10 @@ public abstract class BaseRepository<TEntity>(ApplicationDbContext context) : IR
     public void Dispose()
     {
         DbContext.Dispose();
+    }
+
+    public async Task<IDbContextTransaction> BeginTransactionAsync()
+    {
+        return await DbContext.Database.BeginTransactionAsync();
     }
 }

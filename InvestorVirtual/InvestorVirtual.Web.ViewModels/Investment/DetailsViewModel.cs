@@ -27,4 +27,9 @@ public class DetailsViewModel
     public bool IsInWatchlist { get; set; }
 
     public IEnumerable<EventResponseModel> Events { get; set; } = new HashSet<EventResponseModel>();
+
+    // Holdings details needed for buy/sell validations
+    public decimal AvailableCash { get; set; }
+
+    public decimal OwnedShares { get; set; }
 }

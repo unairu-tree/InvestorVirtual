@@ -1,4 +1,6 @@
-﻿namespace InvestorVirtual.Data.Repository.Contracts.Common;
+﻿using Microsoft.EntityFrameworkCore.Storage;
+
+namespace InvestorVirtual.Data.Repository.Contracts.Common;
 
 public interface IRepository<TEntity>
     where TEntity : class
@@ -26,4 +28,6 @@ public interface IRepository<TEntity>
     int SaveChanges();
 
     Task<int> SaveChangesAsync();
+
+    Task<IDbContextTransaction> BeginTransactionAsync();
 }

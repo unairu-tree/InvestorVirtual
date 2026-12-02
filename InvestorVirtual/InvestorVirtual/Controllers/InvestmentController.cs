@@ -50,16 +50,34 @@ public class InvestmentController(
         int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
         string? userId = GetUserId();
 
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
         AssetsResponseModel? asset = await investmentService.GetAssetAsync(ticker);
 
         if (asset == null) // Potentially add a user ID check, but the [Authorize] on the base controller that this controlelr inherits from guarantees me that the user cannot reach details without logging in or registering first
+        {
             return NotFound();
+        }
 
         IEnumerable<EventResponseModel> events = await investmentService.GetAllEventsAsync(asset.Id , currentDay);
 
         // Normally at this point I have confirmed that there is an actual asset and the day is seeded to start at 1, but I left this check here just in case
         if (!events.Any()) // .Any() instead of null, because the service method is returning a list that if the query goes wrong will return an empty list instead of a null
+        {
             return NotFound();
+        }
+
+        bool portfolioExists = await investmentService.PortfolioExistsAsync(userId!);
+
+        if (!portfolioExists)
+        {
+            return NotFound();
+        }
+
+        HoldingsResponseModel holdings = await investmentService.GetHoldingsAsync(userId!, ticker);
 
         DetailsViewModel detailsViewModel = new()
         {
@@ -74,7 +92,10 @@ public class InvestmentController(
 
             IsInWatchlist = await investmentService.IsInWatchlistAsync(userId!, ticker),
 
-            Events = events
+            Events = events,
+
+            AvailableCash = holdings.AvailableCash,
+            OwnedShares = holdings.OwnedShares
         };
 
         return View(detailsViewModel);
