@@ -24,14 +24,25 @@ public class Program
             options.UseSqlServer(connectionString));
         builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-        builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+        builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
             {
                 IdentityConfigurationOptions(options, builder.Configuration);
             })
+            .AddRoles<IdentityRole>()
+            .AddUserManager<UserManager<IdentityUser>>()
+            .AddRoleManager<RoleManager<IdentityRole>>()
+            .AddDefaultTokenProviders()
+            .AddDefaultUI()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+
         builder.Services.AddControllersWithViews(options =>
         {
             options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        });
+        builder.Services.AddRazorPages(options =>
+        {
+            options.Conventions.AuthorizeAreaFolder("Identity", "/Account/Manage");
+            options.Conventions.AuthorizeAreaPage("Identity", "/Account/Logout");
         });
 
         builder.Services.AddCors(options =>
@@ -78,12 +89,19 @@ public class Program
         app.UseAuthorization();
 
         app.MapStaticAssets();
+
+        app.MapControllerRoute(
+            name: "areas",
+            pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}")
+            .WithStaticAssets();
         app.MapControllerRoute(
             name: "default",
             pattern: "{controller=Home}/{action=Index}/{id?}")
             .WithStaticAssets();
         app.MapRazorPages()
            .WithStaticAssets();
+
+        app.RegisterDefaultRoles();
 
         app.Run();
     }

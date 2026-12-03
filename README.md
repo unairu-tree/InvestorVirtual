@@ -146,10 +146,12 @@ InvestorVirtual/
 - [x] Input validation (server-side & client-side)
 - [x] Responsive UI with Bootstrap
 - [x] Theme changing, including pallets and light/dark mode
-- [ ] Charts for visualizing stock data (using Chart.js or similar)
-- [ ] Interactive investing with virtual currency
+- [x] Interactive investing with virtual currency
 - [x] Day cycle simulation for stock market (using background services)
-- [ ] Role specific actions and management (ASP.NET Identity)
+- [ ] Role specific actions and management (ASP.NET Identity and Areas)
+- [ ] Charts for visualizing stock data (using Chart.js or similar)
+- [ ] Interactive single page quiz to help users find which kind of investor they are (using Blazor)
+- [ ] Error reporting in 'Learning' with instantanious feedback on admin dashboard (using SignalR)
 
 ---
 
@@ -163,7 +165,13 @@ Describe how to use the main features of the app after launching it. Add screens
 3. Navigate around the site.
 4. Test CRUD operations in 'Learning'.
 5. Optional: Navigate around the app while logged out to test the usage of '[Authorize]'.
+6. Navigate to 'Assets' to view current assets and test filtering, sorting and search.
+7. Click on any of the cards to open the details page of the asset.
+8. Use 'Buy/Sell' buttons or 'Add to Watchlist' functionality.
+9. Navigate to your 'Portfolio' to view your investments.
 ```
+
+> 💡 **Tip:** You can add screenshots using: `![Screenshot](docs/screenshot.png)`
 
 ---
 

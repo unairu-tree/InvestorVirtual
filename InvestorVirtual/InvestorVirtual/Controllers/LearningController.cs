@@ -136,7 +136,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
 
     [HttpPost]
     [Route("Learning/Edit/{id}/{slug}")]
-    public async Task<IActionResult> Edit(int id, string slug, LearningTermInputModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, [FromRoute] string slug, LearningTermInputModel model)
     {
         LearningServiceModel? existingTerm = await learningService.GetLearningTermAsync(id, slug);
 
@@ -167,7 +167,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
 
         if (await learningService.LearningTermExistsForEditAsync(id, model.TermName, model.Slug))
         {
-            ModelState.AddModelError(string.Empty, "A learning term with this name already exists.");
+            ModelState.AddModelError(string.Empty, "A learning term with this name or slug already exists.");
 
             // Re-populating the "multi-way" model's category collection
             model.Categories = termCategoryService.GetAllCategories();
