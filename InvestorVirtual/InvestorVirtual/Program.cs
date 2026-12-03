@@ -101,7 +101,7 @@ public class Program
         app.MapRazorPages()
            .WithStaticAssets();
 
-        app.RegisterDefaultRoles();
+        app.RegisterDefaultRoles(builder.Configuration);
 
         app.Run();
     }

@@ -11,4 +11,5 @@ public class ApplicationConstants
     public const string SharesDecimalColumnType = "DECIMAL(18, 8)";
     public const string DefaultStartingBalanceType = "DECIMAL(7, 2)";
     public const string DateFormat = "dd-MM-yyyy";
+    public const string DefaultUserRole = "User";
 }
