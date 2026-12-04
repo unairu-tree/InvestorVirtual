@@ -13,11 +13,11 @@ public static class WebApplicationExtensions
         using IServiceScope serviceScope = webApplication.Services.CreateScope();
         IServiceProvider serviceProvider = serviceScope.ServiceProvider;
 
-        string adminEmail = configuration.GetValue<string>("UserSeed:AdminAccount:Email")
-            ?? throw new InvalidOperationException("Admin email not found in configuration.");
+        string adminEmail = configuration.GetValue<string>("UserSeed:AdministratorAccount:Email")
+            ?? throw new InvalidOperationException("Administrator email not found in configuration.");
 
-        string adminPassword = configuration.GetValue<string>("UserSeed:AdminAccount:Password")
-            ?? throw new InvalidOperationException("Admin password not found in configuration.");
+        string adminPassword = configuration.GetValue<string>("UserSeed:AdministratorAccount:Password")
+            ?? throw new InvalidOperationException("Administrator password not found in configuration.");
 
         RoleConfiguration.ConfigureDefaultRoles(serviceProvider);
         UserConfiguration.ConfigureAdmin(serviceProvider, adminEmail, adminPassword);

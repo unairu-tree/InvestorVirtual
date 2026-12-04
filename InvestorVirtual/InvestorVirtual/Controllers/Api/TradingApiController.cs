@@ -37,6 +37,15 @@ public class TradingApiController(IInvestmentService investmentService) : Contro
             return BadRequest(new { message = "Portfolio does not exist." });
         }
 
+        if (inputModel.Quantity == 0m)
+        {
+            return BadRequest(new TradeResultResponseModel
+            {
+                Success = false,
+                Message = "Order quantity cannot be zero."
+            });
+        }
+
         // Maps the input model to a request model and calls the investment service to execute the buy operation
         BuyStockRequestModel request = new BuyStockRequestModel
         {
@@ -76,6 +85,15 @@ public class TradingApiController(IInvestmentService investmentService) : Contro
         if (!portfolioExists)
         {
             return BadRequest(new { message = "Portfolio does not exist." });
+        }
+
+        if (inputModel.Quantity == 0m)
+        {
+            return BadRequest(new TradeResultResponseModel
+            {
+                Success = false,
+                Message = "Order quantity cannot be zero."
+            });
         }
 
         // Maps the input model to a request model and calls the investment service to execute the buy operation

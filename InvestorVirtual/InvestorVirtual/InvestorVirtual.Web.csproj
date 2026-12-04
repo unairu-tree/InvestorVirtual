@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Areas\Administrator\ViewModels\" />
     <Folder Include="wwwroot\images\logos\" />
     <Folder Include="wwwroot\fonts\" />
     <Folder Include="wwwroot\images\icons\" />

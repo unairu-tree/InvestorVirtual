@@ -9,7 +9,6 @@ using InvestorVirtual.Services.Core;
 using InvestorVirtual.Services.Core.Contracts;
 using InvestorVirtual.Web.Infrastructure.Extensions;
 
-
 public class Program
 {
     const string LocalDevAndSameOriginPolicy = "LocalDevAndSameOriginPolicy";
@@ -92,7 +91,7 @@ public class Program
 
         app.MapControllerRoute(
             name: "areas",
-            pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}")
+            pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
             .WithStaticAssets();
         app.MapControllerRoute(
             name: "default",

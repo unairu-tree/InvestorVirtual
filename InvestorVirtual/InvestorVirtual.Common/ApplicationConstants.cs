@@ -12,4 +12,5 @@ public class ApplicationConstants
     public const string DefaultStartingBalanceType = "DECIMAL(7, 2)";
     public const string DateFormat = "dd-MM-yyyy";
     public const string DefaultUserRole = "User";
+    public const string AdministratorRole = "Administrator";
 }

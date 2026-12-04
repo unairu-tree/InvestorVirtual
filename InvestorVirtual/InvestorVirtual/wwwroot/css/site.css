@@ -888,3 +888,48 @@ html.light-mode .news-event-card:hover {
 .news-event-card:hover .badge {
     transform: none;
 }
+
+/* ADMIN SIDEBAR LAYOUT */
+.admin-sidebar {
+    width: 260px;
+    min-height: 100dvh;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    background-color: var(--terminal-card-bg);
+    border-right: 1px solid var(--terminal-border);
+    color: var(--terminal-text);
+}
+
+html.light-mode .admin-sidebar {
+    box-shadow: var(--shadow-light) !important;
+}
+
+.admin-sidebar-header {
+    border-bottom: 1px solid var(--terminal-border);
+}
+
+.admin-sidebar-footer {
+    border-top: 1px solid var(--terminal-border);
+}
+
+.admin-nav-link {
+    color: var(--terminal-text) !important;
+    border: 1px solid transparent;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+
+:root:not(.light-mode) .admin-nav-link:hover,
+:root:not(.light-mode) .admin-nav-link.active {
+    border-color: var(--terminal-accent);
+    background-color: rgba(255, 255, 255, 0.04);
+    box-shadow: 0 0 12px var(--terminal-glow);
+}
+
+html.light-mode .admin-nav-link:hover,
+html.light-mode .admin-nav-link.active {
+    border-color: var(--auth-label-focus, var(--terminal-border));
+    background: var(--muted-bg-gradient);
+    color: var(--terminal-text) !important;
+}

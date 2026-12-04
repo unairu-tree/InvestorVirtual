@@ -7,7 +7,7 @@ public static class RoleConfiguration
 {
     public static string[] DefaultRoles =
     [
-        "Admin",
+        "Administrator",
         "User"
     ];
 

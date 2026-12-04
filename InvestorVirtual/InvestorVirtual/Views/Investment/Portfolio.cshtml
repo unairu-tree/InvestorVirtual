@@ -1,10 +1,8 @@
-﻿@using System.Globalization
-@using InvestorVirtual.Web.ViewModels.Investment
+﻿@using InvestorVirtual.Web.ViewModels.Investment
 @model PortfolioViewModel
 
 @{
     ViewData["Title"] = "Portfolio";
-    var euroCulture = CultureInfo.GetCultureInfo("de-DE");
 
     var stocks = Model.PortfolioStocks ?? Enumerable.Empty<PortfolioStockResponseModel>();
     var ownedStocks = stocks.Where(s => s.IsOwned || s.SharesOwned > 0m).ToList();
@@ -101,18 +99,18 @@
                         Holdings Value
                     </span>
                     <h1 class="display-5 fw-bold text-success mb-2 glow-text">
-                        @Model.HoldingsValue.ToString("C2", euroCulture)
+                        €@Model.HoldingsValue.ToString("N2")
                     </h1>
 
                     <div class="d-flex flex-wrap align-items-center gap-3 small" style="color: var(--terminal-text); opacity: 0.85;">
                         <span>
                             Available Cash:
-                            <strong style="color: var(--terminal-text);">@Model.Balance.ToString("C2", euroCulture)</strong>
+                            <strong style="color: var(--terminal-text);">€@Model.Balance.ToString("N2")</strong>
                         </span>
                         <span style="opacity: 0.4;">|</span>
                         <span>
                             Total Portfolio:
-                            <strong style="color: var(--terminal-text);">@Model.TotalPortfolioValue.ToString("C2", euroCulture)</strong>
+                            <strong style="color: var(--terminal-text);">€@Model.TotalPortfolioValue.ToString("N2")</strong>
                         </span>
                     </div>
                 </div>
@@ -316,14 +314,14 @@
                                             </span>
                                         </div>
                                         <div class="small" style="opacity: 0.7;">
-                                            Day @tx.MilestoneStep • @tx.Shares.ToString("0.####") @@ @tx.PricePerShare.ToString("C2", euroCulture)
+                                            Day @tx.MilestoneStep • @tx.Shares.ToString("0.####") @@ €@tx.PricePerShare.ToString("N2")
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="text-end flex-shrink-0 ms-2">
                                     <div class="fw-bold @(tx.IsBuyOrder ? "text-warning" : "text-success")">
-                                        @(tx.IsBuyOrder ? "-" : "+")@tx.TotalValue.ToString("C2", euroCulture)
+                                        @(tx.IsBuyOrder ? "-" : "+")€@tx.TotalValue.ToString("N2")
                                     </div>
                                 </div>
                             </div>

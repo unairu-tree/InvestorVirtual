@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin | InvestorVirtual</title>
+
+    <!-- Synchronous theme injector to prevent old stored theme flashing upon page load -->
+    <script>
+        (function () {
+            const theme = localStorage.getItem("terminal-theme") || "theme-vaulted-gold";
+            const mode = localStorage.getItem("terminal-mode") === "light" ? "light-mode" : "";
+            document.documentElement.className = `${theme} ${mode}`.trim();
+        })();
+    </script>
+
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/InvestorVirtual.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="d-flex flex-column flex-md-row" style="min-height: 100dvh;">
+
+    <!-- 1. DESKTOP SIDEBAR (Visible md and up) -->
+    <aside class="admin-sidebar d-none d-md-flex flex-column justify-content-between p-3 flex-shrink-0">
+        <!-- Top: Brand + Primary Admin Nav -->
+        <div>
+            <div class="admin-sidebar-header px-2 pb-3 mb-3">
+                <a class="text-decoration-none d-flex align-items-center justify-content-between"
+                   asp-area="Administrator" asp-controller="Dashboard" asp-action="Index">
+                    <span class="fw-bold fs-5 glow-text" style="color: var(--terminal-text);">InvestorVirtual</span>
+                    <span class="badge border px-2 py-1 small">ADMIN</span>
+                </a>
+            </div>
+
+            <nav aria-label="Admin navigation">
+                <partial name="_AdminNavMenuPartial" />
+            </nav>
+        </div>
+
+        <!-- Bottom: Return to Site, Logout, then Theme Switcher -->
+        <div class="admin-sidebar-footer pt-3 mt-3">
+            <div class="d-grid gap-2 mb-3">
+                <a class="btn btn-outline-secondary btn-sm fw-semibold"
+                   asp-area="" asp-controller="Home" asp-action="Index">
+                    ← Return to Site
+                </a>
+
+                <form class="d-grid"
+                      asp-area="Identity"
+                      asp-page="/Account/Logout"
+                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                    <button type="submit" class="btn auth-btn-primary btn-sm py-2">
+                        Logout
+                    </button>
+                </form>
+            </div>
+
+            <div class="pt-2 border-top" style="border-color: var(--terminal-border) !important;">
+                <partial name="~/Views/Shared/_ThemeSwitcherPartial.cshtml" />
+            </div>
+        </div>
+    </aside>
+
+    <!-- 2. MOBILE TOP BAR + OFFCANVAS DRAWER (Visible below md) -->
+    <header class="d-md-none">
+        <nav class="navbar navbar-financial-primary">
+            <div class="container-fluid align-items-center">
+                <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileDrawer" aria-controls="adminMobileDrawer" aria-label="Toggle admin navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <a class="navbar-brand fw-bold position-absolute start-50 translate-middle-x"
+                   asp-area="Administrator" asp-controller="Dashboard" asp-action="Index">
+                    InvestorVirtual <span class="badge border ms-1 small">ADMIN</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="offcanvas offcanvas-start mobile-partial d-md-none" tabindex="-1" id="adminMobileDrawer" aria-labelledby="adminMobileDrawerLabel">
+            <div class="offcanvas-header border-bottom" style="border-color: var(--terminal-border) !important;">
+                <h5 class="offcanvas-title fw-bold" id="adminMobileDrawerLabel">Admin Console</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column justify-content-between p-4">
+                <!-- Top: Admin Links -->
+                <div>
+                    <partial name="_AdminNavMenuPartial" />
+                </div>
+
+                <!-- Bottom: Return to Site, Logout, Theme Switcher -->
+                <div class="mt-auto pt-3 border-top" style="border-color: var(--terminal-border) !important;">
+                    <div class="d-grid gap-2 mb-3">
+                        <a class="btn btn-outline-secondary btn-sm fw-semibold"
+                           asp-area="" asp-controller="Home" asp-action="Index">
+                            ← Return to Site
+                        </a>
+                        <form class="d-grid"
+                              asp-area="Identity"
+                              asp-page="/Account/Logout"
+                              asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                            <button type="submit" class="btn auth-btn-primary btn-sm py-2">
+                                Logout
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="pt-2 border-top" style="border-color: var(--terminal-border) !important;">
+                        <partial name="~/Views/Shared/_ThemeSwitcherPartial.cshtml" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 3. MAIN CONTENT WORKSPACE (No Footer) -->
+    <div class="flex-grow-1 d-flex flex-column min-w-0">
+        <main role="main" class="container-fluid p-4 flex-grow-1">
+            @RenderBody()
+        </main>
+    </div>
+
+    <partial name="~/Views/Shared/_NotificationPartial.cshtml" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

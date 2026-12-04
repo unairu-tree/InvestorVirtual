@@ -10,7 +10,7 @@ public static class EntityValidation
         public const int ShortDescriptionMaxLength = 1000;
         public const int SectorMaxLength = 50;
         public const int LogoPathMaxLength = 100;
-        public const string MinBuyShares = "0,00000001";
+        public const string MinBuyShares = "0";
         public const string MaxBuyShares = "9999999999";
     }
     

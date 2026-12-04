@@ -32,14 +32,14 @@
                     <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid var(--terminal-border);">
                         <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Current Price</span>
                         <span class="fw-bold text-success fs-5">
-                            $<span id="buyModalPrice" data-unit-price="@unitPriceInvariant">@unitPriceDisplay</span>
+                            €<span id="buyModalPrice" data-unit-price="@unitPriceInvariant">@unitPriceDisplay</span>
                         </span>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <span class="small" style="color: var(--terminal-text); opacity: 0.75;">Available Cash</span>
                         <span class="small fw-semibold" style="color: var(--terminal-text);">
-                            $<span id="buyAvailableCash" data-available-cash="@availableCashInvariant">@availableCashDisplay</span>
+                            €<span id="buyAvailableCash" data-available-cash="@availableCashInvariant">@availableCashDisplay</span>
                         </span>
                     </div>
 
@@ -47,7 +47,7 @@
                     <div class="mb-2">
                         <label id="buyPrimaryLabel" for="buyPrimaryInput" class="form-label small fw-semibold">Shares to Buy</label>
                         <div class="input-group">
-                            <span id="buyPrimaryPrefix" class="input-group-text terminal-card d-none" style="border-color: var(--terminal-border); color: var(--terminal-text);">$</span>
+                            <span id="buyPrimaryPrefix" class="input-group-text terminal-card d-none" style="border-color: var(--terminal-border); color: var(--terminal-text);">€</span>
                             <input type="number"
                                    id="buyPrimaryInput"
                                    name="primaryAmount"
@@ -79,7 +79,7 @@
                     <!-- Secondary Readout Box -->
                     <div class="p-3 rounded-3 d-flex justify-content-between align-items-center mb-2" style="background-color: rgba(0, 0, 0, 0.2); border: 1px solid var(--terminal-border);">
                         <span id="buySecondaryLabel" class="small" style="color: var(--terminal-text); opacity: 0.75;">Estimated Total</span>
-                        <span id="buySecondaryValue" class="fw-bold text-success fs-5">$0.00</span>
+                        <span id="buySecondaryValue" class="fw-bold text-success fs-5">€0.00</span>
                     </div>
 
                     <!-- Normalized Quantity bound to BuyStockInputModel.Quantity -->

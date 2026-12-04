@@ -110,7 +110,7 @@
                 shares = cleanVal;
                 total = unitPrice > 0 ? shares * unitPrice : 0;
 
-                secondaryValue.textContent = "$" + total.toFixed(2);
+                secondaryValue.textContent = "€" + total.toFixed(2);
                 if (computedSharesInput) computedSharesInput.value = shares > 0 ? shares.toFixed(8) : "0";
                 if (computedTotalInput) computedTotalInput.value = total.toFixed(2);
             } else {

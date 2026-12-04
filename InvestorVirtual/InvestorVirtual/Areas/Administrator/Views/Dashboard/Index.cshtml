@@ -1,0 +1,77 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="container-fluid py-2 default-cursor-container">
+    <section class="welcome-banner rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <p class="text-uppercase small fw-semibold mb-1">InvestorVirtual • Administrator Area</p>
+                <h1 class="h3 fw-bold glow-text mb-1">Control Terminal</h1>
+                <p class="mb-0 small">Mock overview for testing area navigation, active sidebar states, and theme persistence.</p>
+            </div>
+            <span class="badge border px-3 py-2">System Online</span>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card terminal-card border rounded-4 p-3 h-100">
+                <span class="small text-uppercase opacity-75">Total Users</span>
+                <div class="fs-2 fw-bold glow-text mt-1">128</div>
+                <span class="small opacity-75">Mock metric</span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card terminal-card border rounded-4 p-3 h-100">
+                <span class="small text-uppercase opacity-75">Listed Stocks</span>
+                <div class="fs-2 fw-bold glow-text mt-1">24</div>
+                <span class="small opacity-75">Mock metric</span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card terminal-card border rounded-4 p-3 h-100">
+                <span class="small text-uppercase opacity-75">Active Portfolios</span>
+                <div class="fs-2 fw-bold glow-text mt-1">96</div>
+                <span class="small opacity-75">Mock metric</span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card terminal-card border rounded-4 p-3 h-100">
+                <span class="small text-uppercase opacity-75">Admin Role</span>
+                <div class="fs-2 fw-bold glow-text mt-1">Verified</div>
+                <span class="small opacity-75">Area access active</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="card terminal-card border rounded-4 p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h5 fw-bold glow-text mb-2">Stock Management</h2>
+                    <p class="card-text small mb-4">Jump to the mock stock catalog management screen to test sidebar switching.</p>
+                </div>
+                <div>
+                    <a asp-area="Administrator" asp-controller="StockManagement" asp-action="Index" class="btn auth-btn-primary px-4 py-2">
+                        Open Stock Management
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="card terminal-card border rounded-4 p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h5 fw-bold glow-text mb-2">User Management</h2>
+                    <p class="card-text small mb-4">Jump to the mock user & role directory screen to test sidebar switching.</p>
+                </div>
+                <div>
+                    <a asp-area="Administrator" asp-controller="UserManagement" asp-action="Index" class="btn auth-btn-primary px-4 py-2">
+                        Open User Management
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

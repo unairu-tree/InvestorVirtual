@@ -25,14 +25,14 @@ public static class UserConfiguration
 
         if (!result.Succeeded)
         {
-            throw new InvalidOperationException("Admin user creation failed.");
+            throw new InvalidOperationException("Administrator user creation failed.");
         }
 
-        result = userManager.AddToRoleAsync(admin, "Admin").GetAwaiter().GetResult();
+        result = userManager.AddToRoleAsync(admin, "Administrator").GetAwaiter().GetResult();
 
         if (!result.Succeeded)
         {
-            throw new InvalidOperationException("Admin user role assignment failed.");
+            throw new InvalidOperationException("Administrator user role assignment failed.");
         }
     }
 }
