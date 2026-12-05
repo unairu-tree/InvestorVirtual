@@ -104,5 +104,6 @@ public class StockConfiguration : IEntityTypeConfiguration<Stock>
 public void Configure(EntityTypeBuilder<Stock> builder)
     {
         builder.HasData(Stocks);
+        builder.HasQueryFilter(s => !s.IsDeleted);
     }
 }

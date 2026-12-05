@@ -1,17 +1,20 @@
 ﻿namespace InvestorVirtual.Services.Core;
 
-using InvestorVirtual.Data.Repository.Contracts;
-using InvestorVirtual.Services.Core.Contracts;
-using InvestorVirtual.Services.Core.Data.Administrator.Response;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+
+using InvestorVirtual.Data.Models;
+using InvestorVirtual.Data.Repository.Contracts;
+using InvestorVirtual.Services.Core.Contracts;
+using InvestorVirtual.Services.Core.Data.Administrator.Response;
 
 // This service handles the administrator area of the application. It is responsible for passing data to the controller and implementing the methods defined in the IAdministratorService interface
 public class AdministratorService(
     UserManager<IdentityUser> userManager,
     RoleManager<IdentityRole> roleManager,
     IStockRepository stockRepository,
+    IEventRepository eventRepository,
     IPortfolioStockRepository portfolioStockRepository,
     ITransactionRepository transactionRepository,
     ILearningRepository learningRepository,
@@ -49,7 +52,7 @@ public class AdministratorService(
     public async Task<IEnumerable<UsersWithRolesResponseModel>> GetUsersWithRolesAsync()
     {
         List<IdentityUser> users = await userManager.Users.ToListAsync();
-        List<UsersWithRolesResponseModel> usersWithRoles = new List<UsersWithRolesResponseModel>();
+        List<UsersWithRolesResponseModel> usersWithRoles = new();
 
         foreach (IdentityUser user in users)
         {
@@ -148,6 +151,93 @@ public class AdministratorService(
 
         // If the user has been deleted, it is added to the cache with the same duration of 30 minutes
         memoryCache.Set($"DeletedUser_{userId}", true, TimeSpan.FromMinutes(30));
+        return true;
+    }
+
+    // Fetches all assets from the database for display in the administrator area of the application (including soft-deleted ones)
+    public async Task<IEnumerable<AssetsResponseModel>> GetAllAssets()
+    {
+        return await stockRepository
+            .AllWithDeletedAsNoTracking()
+            .Select(s => new AssetsResponseModel
+            {
+                Id = s.Id,
+                Ticker = s.Ticker,
+                CompanyName = s.CompanyName,
+                LogoPath = s.LogoPath,
+                IsDeleted = s.IsDeleted
+            })
+            .ToListAsync();
+    }
+
+    // Delists the asset from the site and hides all connected events, but keeps the asset in the database (soft-deletion)
+    public async Task<bool> DelistAsset(int id)
+    {
+        Stock? stock = await stockRepository
+            .All()
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (stock == null)
+        {
+            return false;
+        }
+
+        IEnumerable<Event> connectedEvents = await eventRepository
+            .All()
+            .Where(e => e.StockId == id)
+            .ToListAsync();
+
+        foreach (Event connectedEvent in connectedEvents)
+        {
+            eventRepository.SoftDelete(connectedEvent);
+        }
+
+        stockRepository.SoftDelete(stock);
+        await stockRepository.SaveChangesAsync();
+        return true;
+    }
+
+    // Lists the asset back on the site and recovers all connected events (recovery)
+    public async Task<bool> ListAsset(int id)
+    {
+        Stock? stock = await stockRepository
+            .AllWithDeleted()
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (stock == null)
+        {
+            return false;
+        }
+
+        IEnumerable<Event> connectedEvents = await eventRepository
+            .AllWithDeleted()
+            .Where(e => e.StockId == id)
+            .ToListAsync();
+
+        foreach (Event connectedEvent in connectedEvents)
+        {
+            eventRepository.Recover(connectedEvent);
+        }
+
+        stockRepository.Recover(stock);
+        await stockRepository.SaveChangesAsync();
+        return true;
+    }
+
+    // Permanently deletes the asset from the database and all connected events, making it unrecoverable
+    public async Task<bool> DeleteAsset(int id)
+    {
+        Stock? stock = await stockRepository
+            .AllWithDeleted()
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (stock == null)
+        {
+            return false;
+        }
+
+        stockRepository.Remove(stock);
+        await stockRepository.SaveChangesAsync();
         return true;
     }
 }

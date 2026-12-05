@@ -23,7 +23,6 @@ public class DaySimulationService(IDaySimulationRepository daySimulationReposito
             })
             .FirstAsync();
     }
-        
 
     // This method is used by the controller's specific action that is tied to specific buttons in the view
     public async Task<int> AdvanceDayAsync()

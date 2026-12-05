@@ -19,4 +19,16 @@ public interface IAdministratorService
 
     // A method for deleting a user from the database
     Task<bool> DeleteUserAsync(string userId, string? currentAdminId);
+
+    // A method to fetch surface level information about all assets from the database
+    Task<IEnumerable<AssetsResponseModel>> GetAllAssets();
+
+    // A method to delist the targeted asset from the site (it remains in the database -> soft-deletion)
+    Task<bool> DelistAsset(int id);
+
+    // A method to list the targeted asset back on the site (it uses the recovery option of the repository)
+    Task<bool> ListAsset(int id);
+
+    // A method to fully delete the targeted asset from the database
+    Task<bool> DeleteAsset(int id);
 }

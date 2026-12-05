@@ -21,7 +21,6 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
     {
         return await learningRepository
             .AllAsNoTracking()
-            .Where(lt => lt.IsDeleted == false)
             .OrderBy(lt => lt.TermName)
             .Skip((page - 1) * DefaultPageSize)
             .Take(DefaultPageSize)
@@ -42,8 +41,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
         return await learningRepository
             .AllAsNoTracking()
             .Where(lt => lt.Id == id
-            && lt.Slug == slug
-            && lt.IsDeleted == false)
+            && lt.Slug == slug)
             .Select(lt => new LearningServiceModel
             {
                 Id = lt.Id,
@@ -61,8 +59,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
         return await learningRepository
             .AllAsNoTracking()
             .AnyAsync(t => t.Slug == slug
-            && t.TermName == name
-            && !t.IsDeleted);
+            && t.TermName == name);
     }
 
     // A specific check for if a term exists when editing. Checks ANY other term besides the one being edited
@@ -71,8 +68,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
         return await learningRepository
             .AllAsNoTracking()
             .AnyAsync(t => t.Id != currentId
-            && (t.Slug == slug || t.TermName == name)
-            && !t.IsDeleted);
+            && (t.Slug == slug || t.TermName == name));
     }
 
     // Adding a new learning term to the database with the option to recover a soft-deleted term if it exists
@@ -83,7 +79,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
         {
             // Switching the soft-delete off and applying the changes to the term
             LearningTerm? existingTerm = await learningRepository
-                .All()
+                .AllWithDeleted()
                 .FirstOrDefaultAsync(t => t.Slug == model.Slug || t.TermName == model.TermName);
 
             if (existingTerm != null && existingTerm.IsDeleted)
@@ -133,7 +129,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
         {
             LearningTerm? existingTerm = await learningRepository
                 .All()
-                .FirstOrDefaultAsync(lt => lt.Id == id && lt.Slug == slug && !lt.IsDeleted)
+                .FirstOrDefaultAsync(lt => lt.Id == id && lt.Slug == slug)
                 ?? throw new InvalidOperationException($"Learning term with ID {id} and slug '{slug}' was not found.");
 
             existingTerm.TermName = model.TermName;
@@ -157,7 +153,7 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
 
         if (term != null)
         {
-            term.IsDeleted = true;
+            learningRepository.SoftDelete(term);
             await learningRepository.SaveChangesAsync();
         }
     }
@@ -167,7 +163,6 @@ public class LearningService(ILearningRepository learningRepository, ILogger<Lea
     {
         return await learningRepository
             .AllAsNoTracking()
-            .Where(lt => lt.IsDeleted == false)
             .CountAsync();
     }
 }

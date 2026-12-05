@@ -225,5 +225,6 @@ public class LearningTermConfiguration : IEntityTypeConfiguration<LearningTerm>
     public void Configure(EntityTypeBuilder<LearningTerm> builder)
     {
         builder.HasData(LearningTerms);
+        builder.HasQueryFilter(lt => !lt.IsDeleted);
     }
 }

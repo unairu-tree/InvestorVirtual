@@ -1,6 +1,6 @@
-﻿using InvestorVirtual.Data.Common.Models;
+﻿namespace InvestorVirtual.Data.Repository.Contracts.Common;
 
-namespace InvestorVirtual.Data.Repository.Contracts.Common;
+using InvestorVirtual.Data.Common.Models;
 
 public interface ISoftDeletableRepository<TEntity> : IRepository<TEntity>
     where TEntity : class, ISoftDeletableEntity

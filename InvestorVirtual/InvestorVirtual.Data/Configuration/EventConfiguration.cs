@@ -733,5 +733,6 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
     public void Configure(EntityTypeBuilder<Event> builder)
     {
         builder.HasData(Events);
+        builder.HasQueryFilter(e => !e.IsDeleted);
     }
 }

@@ -25,8 +25,7 @@ public class InvestmentService(
     public IQueryable<AssetsResponseModel> GetAllAssets(string? searchQuery, string? sector)
     {
         IQueryable<Stock> allStocks = stockRepository
-            .AllAsNoTracking()
-            .Where(s => !s.IsDeleted); // Pull all stocks into the expression tree
+            .AllAsNoTracking(); // Pull all stocks into the expression tree
 
         if (!string.IsNullOrWhiteSpace(searchQuery)) // If a NAME was given - enters this 'if'
         {
@@ -62,7 +61,7 @@ public class InvestmentService(
 
         return await stockRepository
             .AllAsNoTracking()
-            .Where(s => !s.IsDeleted && s.Ticker == ticker)
+            .Where(s => s.Ticker == ticker)
             .Select(s => new AssetsResponseModel
             {
                 Id = s.Id,
@@ -80,7 +79,7 @@ public class InvestmentService(
     {
         return await eventRepository
             .AllAsNoTracking()
-            .Where(e => !e.IsDeleted && e.Stock.Id == stockId)
+            .Where(e => e.Stock.Id == stockId)
             .OrderBy(e => e.Date)
             .ThenBy(e => e.Id)
             .Take(currentDay)
@@ -109,7 +108,7 @@ public class InvestmentService(
         List<Event> eventsUpToCurrentDay = await eventRepository
             .AllAsNoTracking()
             .Include(e => e.Price)
-            .Where(e => !e.IsDeleted && e.Stock.Ticker == ticker)
+            .Where(e => e.Stock.Ticker == ticker)
             .OrderBy(e => e.Date)
             .Take(currentDay)
             .ToListAsync();
@@ -130,7 +129,7 @@ public class InvestmentService(
         // Finds a non-deleted stock with the given ticker
         Stock? stock = await stockRepository
             .AllAsNoTracking()
-            .FirstOrDefaultAsync(s => s.Ticker == ticker && !s.IsDeleted);
+            .FirstOrDefaultAsync(s => s.Ticker == ticker);
 
         if (stock == null)
         {
@@ -189,7 +188,6 @@ public class InvestmentService(
             .AllAsNoTracking()
             .AnyAsync(ps => ps.PortfolioGuid == portfolioGuidOrUserId
                             && ps.IsInWatchlist
-                            && !ps.Stock.IsDeleted
                             && ps.Stock.Ticker == ticker);
     }
 
@@ -202,7 +200,6 @@ public class InvestmentService(
             .AllAsNoTracking()
             .AnyAsync(ps => ps.PortfolioGuid == portfolioGuidOrUserId
                             && ps.SharesOwned > 0m
-                            && !ps.Stock.IsDeleted
                             && ps.Stock.Ticker == ticker);
     }
 
@@ -236,7 +233,7 @@ public class InvestmentService(
         // Checks to see if a portfolio exists
         Portfolio? portfolio = await portfolioRepository
             .AllAsNoTracking()
-            .FirstOrDefaultAsync(p => p.Guid == guid && !p.IsDeleted);
+            .FirstOrDefaultAsync(p => p.Guid == guid);
 
         if (portfolio == null)
             return false; // If not - return false
@@ -249,12 +246,12 @@ public class InvestmentService(
     {
         return await portfolioRepository
         .AllAsNoTracking()
-        .Where(p => !p.IsDeleted && p.Guid == portfolioGuid)
+        .Where(p => p.Guid == portfolioGuid)
         .Select(p => new PortfolioResponseModel
         {
             Balance = p.Balance,
             PortfolioStocks = p.PortfolioStocks
-                .Where(ps => !ps.Stock.IsDeleted && (ps.IsInWatchlist || ps.SharesOwned > 0m))
+                .Where(ps => ps.IsInWatchlist || ps.SharesOwned > 0m)
                 .OrderBy(ps => ps.Stock.Ticker) // Default ordering by ticker. Useful for alphabetical ticker ordering on watchlist and owned shares
                 .Select(ps => new PortfolioStockResponseModel
                 {
@@ -268,7 +265,6 @@ public class InvestmentService(
                 })
                 .ToList(),
             Transactions = p.Transactions
-                .Where(t => !t.Stock.IsDeleted)
                 .OrderByDescending(t => t.MilestoneStep) // Ordering by milestone step descending so the latest transactions appear at the top of the list as they normally would inside an app like Revolut
                 .ThenBy(t => t.Stock.Ticker) // In case multiple transactions happen per day, ordering them by ticker name alphabetically
                 .ThenByDescending(t => t.Id) // Lastly ordering by descending transaction ID in case on a single milestone step the user executes 2 or more transactions for the same ticker
@@ -329,7 +325,7 @@ public class InvestmentService(
         List<Event> currentEvents = await eventRepository
             .AllAsNoTracking()
             .Include(e => e.Price)
-            .Where(e => !e.IsDeleted && ownedStockIds.Contains(e.StockId))
+            .Where(e => ownedStockIds.Contains(e.StockId))
             .ToListAsync();
 
         decimal holdingsValue = 0m;
@@ -381,11 +377,11 @@ public class InvestmentService(
         // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
         Stock? stock = await stockRepository
             .AllAsNoTracking()
-            .FirstOrDefaultAsync(s => s.Ticker == ticker && !s.IsDeleted);
+            .FirstOrDefaultAsync(s => s.Ticker == ticker);
 
         Portfolio? portfolio = await portfolioRepository
             .All()
-            .FirstOrDefaultAsync(p => p.Guid == request.UserId && !p.IsDeleted);
+            .FirstOrDefaultAsync(p => p.Guid == request.UserId);
 
         if (stock == null || portfolio == null)
         {
@@ -401,7 +397,7 @@ public class InvestmentService(
         // Fetching the current price of the stock based on the latest event for the current day
         decimal currentPrice = await eventRepository
             .AllAsNoTracking()
-            .Where(e => !e.IsDeleted && e.StockId == stock.Id)
+            .Where(e => e.StockId == stock.Id)
             .OrderBy(e => e.Date)
             .Skip(Math.Max(0, currentDay - 1)) // Using Math.Max in case current day is ever 0 or negative
             .Select(e => e.Price.PriceValue)
@@ -523,11 +519,11 @@ public class InvestmentService(
         // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
         Stock? stock = await stockRepository
             .AllAsNoTracking()
-            .FirstOrDefaultAsync(s => s.Ticker == ticker && !s.IsDeleted);
+            .FirstOrDefaultAsync(s => s.Ticker == ticker);
 
         Portfolio? portfolio = await portfolioRepository
             .All()
-            .FirstOrDefaultAsync(p => p.Guid == request.UserId && !p.IsDeleted);
+            .FirstOrDefaultAsync(p => p.Guid == request.UserId);
 
         if (stock == null || portfolio == null)
         {
@@ -543,7 +539,7 @@ public class InvestmentService(
         // Fetching the current price of the stock based on the latest event for the current day
         decimal currentPrice = await eventRepository
             .AllAsNoTracking()
-            .Where(e => !e.IsDeleted && e.StockId == stock.Id)
+            .Where(e => e.StockId == stock.Id)
             .OrderBy(e => e.Date)
             .Skip(Math.Max(0, currentDay - 1)) // Using Math.Max in case current day is ever 0 or negative
             .Select(e => e.Price.PriceValue)
@@ -637,7 +633,7 @@ public class InvestmentService(
     {
         Portfolio? currentPortfolio = await portfolioRepository
             .All()
-            .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId && !p.IsDeleted);
+            .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId);
 
         if (currentPortfolio == null)
         {
