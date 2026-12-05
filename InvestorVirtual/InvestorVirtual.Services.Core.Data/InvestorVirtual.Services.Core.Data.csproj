@@ -10,4 +10,8 @@
     <ProjectReference Include="..\InvestorVirtual.Data\InvestorVirtual.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Administrator\Request\" />
+  </ItemGroup>
+
 </Project>

@@ -1,8 +1,13 @@
 namespace InvestorVirtual.Web;
 
+using System.Security.Claims;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 using InvestorVirtual.Data;
 using InvestorVirtual.Services.Core;
@@ -62,6 +67,34 @@ public class Program
         builder.Services.AddScoped<IInvestmentService, InvestmentService>();
         builder.Services.AddScoped<ITermCategoryService, TermCategoryService>();
         builder.Services.AddScoped<IDaySimulationService, DaySimulationService>();
+        builder.Services.AddScoped<IAdministratorService, AdministratorService>();
+
+        // This portion of the code is added specifically to support instantanious logouts after a user has been deleted by an administrator
+        builder.Services.AddMemoryCache();
+        builder.Services.ConfigureApplicationCookie(options =>
+        {
+            // Calling the OnValidatePrincipal event to check if the user has been deleted and is present in the cache
+            Func<CookieValidatePrincipalContext, Task> previousOnValidatePrincipal = options.Events.OnValidatePrincipal;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                IMemoryCache cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                string? userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                // If the user has been deleted and added to the server cache, it rejects the principal and signs out the user
+                // It should behave like a cookie with 0 duration BUT ONLY FOR THE DELETED USER
+                if (!string.IsNullOrEmpty(userId) && cache.TryGetValue($"DeletedUser_{userId}", out _))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    return;
+                }
+
+                if (previousOnValidatePrincipal != null)
+                {
+                    await previousOnValidatePrincipal(context);
+                }
+            };
+        });
 
         WebApplication app = builder.Build();
 
