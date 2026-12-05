@@ -67,7 +67,10 @@ public class AdministratorService(
             });
         }
 
-        return usersWithRoles;
+        return usersWithRoles
+            .OrderBy(u => GetRolePriority(u.UserRole))
+            .ThenBy(u => u.UserEmail)
+            .ToList();
     }
 
     // Fetches all role names for usage in role displays and role assignment in the administrator area of the application
@@ -119,6 +122,9 @@ public class AdministratorService(
         }
 
         IdentityResult addResult = await userManager.AddToRoleAsync(user, roleName);
+
+        // If the user has been reassigned, it is added to the cache with the same duration of 30 minutes
+        memoryCache.Set($"ReassignedUser_{userId}", true, TimeSpan.FromMinutes(30));
         return addResult.Succeeded;
     }
 
@@ -171,7 +177,7 @@ public class AdministratorService(
     }
 
     // Delists the asset from the site and hides all connected events, but keeps the asset in the database (soft-deletion)
-    public async Task<bool> DelistAsset(int id)
+    public async Task<bool> DelistAssetAsync(int id)
     {
         Stock? stock = await stockRepository
             .All()
@@ -198,7 +204,7 @@ public class AdministratorService(
     }
 
     // Lists the asset back on the site and recovers all connected events (recovery)
-    public async Task<bool> ListAsset(int id)
+    public async Task<bool> ListAssetAsync(int id)
     {
         Stock? stock = await stockRepository
             .AllWithDeleted()
@@ -225,11 +231,11 @@ public class AdministratorService(
     }
 
     // Permanently deletes the asset from the database and all connected events, making it unrecoverable
-    public async Task<bool> DeleteAsset(int id)
+    public async Task<bool> DeleteAssetAsync(string ticker)
     {
         Stock? stock = await stockRepository
             .AllWithDeleted()
-            .FirstOrDefaultAsync(s => s.Id == id);
+            .FirstOrDefaultAsync(s => s.Ticker == ticker);
 
         if (stock == null)
         {
@@ -240,4 +246,13 @@ public class AdministratorService(
         await stockRepository.SaveChangesAsync();
         return true;
     }
+
+    // A helper method to determine the priority of roles for sorting purposes. Administrator has the highest priority, followed by Manager, User, and any other roles.
+    private static int GetRolePriority(string roleName) => roleName switch
+    {
+        "Administrator" => 0,
+        "Moderator" => 1,
+        "User" => 2,
+        _ => 99
+    };
 }

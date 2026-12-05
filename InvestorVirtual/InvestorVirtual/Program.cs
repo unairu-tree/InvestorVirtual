@@ -73,27 +73,56 @@ public class Program
         builder.Services.AddMemoryCache();
         builder.Services.ConfigureApplicationCookie(options =>
         {
-            // Calling the OnValidatePrincipal event to check if the user has been deleted and is present in the cache
-            Func<CookieValidatePrincipalContext, Task> previousOnValidatePrincipal = options.Events.OnValidatePrincipal;
-            options.Events.OnValidatePrincipal = async context =>
-            {
-                IMemoryCache cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
-                string? userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            options.UseCachedUserValidation();
 
-                // If the user has been deleted and added to the server cache, it rejects the principal and signs out the user
-                // It should behave like a cookie with 0 duration BUT ONLY FOR THE DELETED USER
-                if (!string.IsNullOrEmpty(userId) && cache.TryGetValue($"DeletedUser_{userId}", out _))
-                {
-                    context.RejectPrincipal();
-                    await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
-                    return;
-                }
+            // DEPRECATED: The below code is replaced by the extension method UseCachedUserValidation() which is defined in the CookieValidationExtensions.cs file
 
-                if (previousOnValidatePrincipal != null)
-                {
-                    await previousOnValidatePrincipal(context);
-                }
-            };
+                // // Calling the OnValidatePrincipal event to check if the user has been managed and is present in the cache
+                // Func<CookieValidatePrincipalContext, Task> previousOnValidatePrincipal = options.Events.OnValidatePrincipal;
+                // options.Events.OnValidatePrincipal = async context =>
+                // {
+                //     IMemoryCache cache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                //     string? userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                // 
+                //     if (!string.IsNullOrEmpty(userId))
+                //     {
+                //         // If the user has been deleted and added to the server cache, it rejects the principal and signs out the user
+                //         // It should behave like a cookie with 0 duration BUT ONLY FOR THE DELETED USER
+                //         if (cache.TryGetValue($"DeletedUser_{userId}", out _))
+                //         {
+                //             cache.Remove($"DeletedUser_{userId}");
+                //             context.RejectPrincipal();
+                //             await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                //             return;
+                //         }
+                // 
+                //         // If the user has been reassigned and added to the server cache, it refreshes the principal and renews the cookie
+                //         if (cache.TryGetValue($"ReassignedUser_{userId}", out _))
+                //         {
+                //             UserManager<IdentityUser> userManager = context.HttpContext.RequestServices
+                //                 .GetRequiredService<UserManager<IdentityUser>>();
+                //             IUserClaimsPrincipalFactory<IdentityUser> claimsFactory = context.HttpContext.RequestServices
+                //                 .GetRequiredService<IUserClaimsPrincipalFactory<IdentityUser>>();
+                // 
+                //             IdentityUser? user = await userManager.FindByIdAsync(userId);
+                //             if (user != null)
+                //             {
+                //                 ClaimsPrincipal freshPrincipal = await claimsFactory.CreateAsync(user);
+                //                 context.ReplacePrincipal(freshPrincipal);
+                //                 context.ShouldRenew = true;
+                //             }
+                // 
+                //             cache.Remove($"ReassignedUser_{userId}");
+                //         }
+                //     }
+                // 
+                //     if (previousOnValidatePrincipal != null)
+                //     {
+                //         await previousOnValidatePrincipal(context);
+                //     }
+                // };
+
+            // DEPRECATED: The above code is replaced by the extension method UseCachedUserValidation() which is defined in the CookieValidationExtensions.cs file
         });
 
         WebApplication app = builder.Build();

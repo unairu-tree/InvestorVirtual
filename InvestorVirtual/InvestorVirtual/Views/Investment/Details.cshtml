@@ -67,30 +67,39 @@
 
                 <!-- Action Cluster Separator (Uses Theme Border Color) -->
                 <div class="d-flex flex-wrap gap-2 mt-auto pt-3" style="border-top: 1px solid var(--terminal-border);">
-                    <button type="button" class="btn btn-success fw-bold py-2 px-4 flex-grow-1" data-bs-toggle="modal" data-bs-target="#buyModal">
-                        Buy
-                    </button>
-                    <button type="button" class="btn btn-danger fw-bold py-2 px-4 flex-grow-1" data-bs-toggle="modal" data-bs-target="#sellModal">
-                        Sell
-                    </button>
-                    <div class="flex-grow-1" id="watchlist-toggle-container">
-                        @Html.AntiForgeryToken()
-                        <button type="button"
-                                id="watchlistToggleBtn"
-                                data-ticker="@Model.Ticker"
-                                data-in-watchlist="@Model.IsInWatchlist.ToString().ToLowerInvariant()"
-                                data-add-icon="@Url.Content("~/images/icons/add_watchlist.svg")"
-                                data-remove-icon="@Url.Content("~/images/icons/remove_watchlist.svg")"
-                                class="btn @(Model.IsInWatchlist ? "btn-warning" : "btn-outline-warning") fw-bold py-2 px-4 w-100 d-inline-flex align-items-center justify-content-center gap-2">
-                            <img id="watchlistToggleIcon"
-                                 src="@Url.Content(Model.IsInWatchlist ? "~/images/icons/remove_watchlist.svg" : "~/images/icons/add_watchlist.svg")"
-                                 alt=""
-                                 class="detail-icon @(Model.IsInWatchlist ? "detail-icon-remove" : "")"
-                                 style="width: 20px; height: 20px; object-fit: contain;"
-                                 asp-append-version="true" />
-                            <span id="watchlistToggleText">@(Model.IsInWatchlist ? "Remove from Watchlist" : "Add to Watchlist")</span>
+                    @if (Model.PortfolioExists)
+                    {
+                        <button type="button" class="btn btn-success fw-bold py-2 px-4 flex-grow-1" data-bs-toggle="modal" data-bs-target="#buyModal">
+                            Buy
                         </button>
-                    </div>
+                        <button type="button" class="btn btn-danger fw-bold py-2 px-4 flex-grow-1" data-bs-toggle="modal" data-bs-target="#sellModal">
+                            Sell
+                        </button>
+                        <div class="flex-grow-1" id="watchlist-toggle-container">
+                            @Html.AntiForgeryToken()
+                            <button type="button"
+                                    id="watchlistToggleBtn"
+                                    data-ticker="@Model.Ticker"
+                                    data-in-watchlist="@Model.IsInWatchlist.ToString().ToLowerInvariant()"
+                                    data-add-icon="@Url.Content("~/images/icons/add_watchlist.svg")"
+                                    data-remove-icon="@Url.Content("~/images/icons/remove_watchlist.svg")"
+                                    class="btn @(Model.IsInWatchlist ? "btn-warning" : "btn-outline-warning") fw-bold py-2 px-4 w-100 d-inline-flex align-items-center justify-content-center gap-2">
+                                <img id="watchlistToggleIcon"
+                                     src="@Url.Content(Model.IsInWatchlist ? "~/images/icons/remove_watchlist.svg" : "~/images/icons/add_watchlist.svg")"
+                                     alt=""
+                                     class="detail-icon @(Model.IsInWatchlist ? "detail-icon-remove" : "")"
+                                     style="width: 20px; height: 20px; object-fit: contain;"
+                                     asp-append-version="true" />
+                                <span id="watchlistToggleText">@(Model.IsInWatchlist ? "Remove from Watchlist" : "Add to Watchlist")</span>
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-controller="Investment" asp-action="Portfolio" class="btn btn-primary fw-bold py-2 px-4 w-100">
+                            Create Portfolio and start trading this asset!
+                        </a>
+                    }
                 </div>
             </div>
 

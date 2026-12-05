@@ -1,4 +1,6 @@
-﻿@{
+﻿@model AnalyticsViewModel
+
+@{
     ViewData["Title"] = "Admin Dashboard";
 }
 
@@ -8,39 +10,46 @@
             <div>
                 <p class="text-uppercase small fw-semibold mb-1">InvestorVirtual • Administrator Area</p>
                 <h1 class="h3 fw-bold glow-text mb-1">Control Terminal</h1>
-                <p class="mb-0 small">Mock overview for testing area navigation, active sidebar states, and theme persistence.</p>
+                <p class="mb-0 small">Live system metrics and quick navigation across administrator management tools.</p>
             </div>
             <span class="badge border px-3 py-2">System Online</span>
         </div>
     </section>
 
     <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl">
             <div class="card terminal-card border rounded-4 p-3 h-100">
                 <span class="small text-uppercase opacity-75">Total Users</span>
-                <div class="fs-2 fw-bold glow-text mt-1">128</div>
-                <span class="small opacity-75">Mock metric</span>
+                <div class="fs-2 fw-bold glow-text mt-1">@Model.TotalUsers</div>
+                <span class="small opacity-75">Registered accounts</span>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl">
             <div class="card terminal-card border rounded-4 p-3 h-100">
                 <span class="small text-uppercase opacity-75">Listed Stocks</span>
-                <div class="fs-2 fw-bold glow-text mt-1">24</div>
-                <span class="small opacity-75">Mock metric</span>
+                <div class="fs-2 fw-bold glow-text mt-1">@Model.TotalAssets</div>
+                <span class="small opacity-75">Active catalog assets</span>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl">
             <div class="card terminal-card border rounded-4 p-3 h-100">
-                <span class="small text-uppercase opacity-75">Active Portfolios</span>
-                <div class="fs-2 fw-bold glow-text mt-1">96</div>
-                <span class="small opacity-75">Mock metric</span>
+                <span class="small text-uppercase opacity-75">Portfolio Positions</span>
+                <div class="fs-2 fw-bold glow-text mt-1">@Model.TotalInvestments</div>
+                <span class="small opacity-75">Tracked stock entries</span>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl">
             <div class="card terminal-card border rounded-4 p-3 h-100">
-                <span class="small text-uppercase opacity-75">Admin Role</span>
-                <div class="fs-2 fw-bold glow-text mt-1">Verified</div>
-                <span class="small opacity-75">Area access active</span>
+                <span class="small text-uppercase opacity-75">Transactions</span>
+                <div class="fs-2 fw-bold glow-text mt-1">@Model.TotalTransactions</div>
+                <span class="small opacity-75">Recorded buy/sell orders</span>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl">
+            <div class="card terminal-card border rounded-4 p-3 h-100">
+                <span class="small text-uppercase opacity-75">Learning Terms</span>
+                <div class="fs-2 fw-bold glow-text mt-1">@Model.TotalLearningTerms</div>
+                <span class="small opacity-75">Published glossary items</span>
             </div>
         </div>
     </div>
@@ -50,7 +59,7 @@
             <div class="card terminal-card border rounded-4 p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h2 class="h5 fw-bold glow-text mb-2">Stock Management</h2>
-                    <p class="card-text small mb-4">Jump to the mock stock catalog management screen to test sidebar switching.</p>
+                    <p class="card-text small mb-4">Inspect all catalog assets, soft-delist stocks, recover delisted items, or permanently delete entries.</p>
                 </div>
                 <div>
                     <a asp-area="Administrator" asp-controller="StockManagement" asp-action="Index" class="btn auth-btn-primary px-4 py-2">
@@ -64,7 +73,7 @@
             <div class="card terminal-card border rounded-4 p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h2 class="h5 fw-bold glow-text mb-2">User Management</h2>
-                    <p class="card-text small mb-4">Jump to the mock user & role directory screen to test sidebar switching.</p>
+                    <p class="card-text small mb-4">View registered accounts, assign roles, and remove user accounts with immediate session invalidation.</p>
                 </div>
                 <div>
                     <a asp-area="Administrator" asp-controller="UserManagement" asp-action="Index" class="btn auth-btn-primary px-4 py-2">

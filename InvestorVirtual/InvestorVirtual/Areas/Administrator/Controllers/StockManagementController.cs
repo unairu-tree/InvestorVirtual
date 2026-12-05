@@ -31,7 +31,7 @@ public class StockManagementController(IAdministratorService administratorServic
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delist(int id)
     {
-        bool success = await administratorService.DelistAsset(id);
+        bool success = await administratorService.DelistAssetAsync(id);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Asset delisted and connected events hidden!"
             : "Unable to delist asset!";
@@ -43,7 +43,7 @@ public class StockManagementController(IAdministratorService administratorServic
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Relist(int id)
     {
-        bool success = await administratorService.ListAsset(id);
+        bool success = await administratorService.ListAssetAsync(id);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Asset and connected events recovered!"
             : "Unable to recover asset!";
@@ -53,9 +53,9 @@ public class StockManagementController(IAdministratorService administratorServic
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(string ticker)
     {
-        bool success = await administratorService.DeleteAsset(id);
+        bool success = await administratorService.DeleteAssetAsync(ticker);
         TempData[success ? "SuccessMessage" : "ErrorMessage"] = success
             ? "Asset permanently deleted!"
             : "Unable to delete asset!";

@@ -3,9 +3,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-using InvestorVirtual.Data.Common.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+
+using InvestorVirtual.Data.Common.Models;
 
 using static InvestorVirtual.GCommon.ApplicationConstants;
 

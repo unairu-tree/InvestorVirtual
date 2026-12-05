@@ -1,5 +1,12 @@
-﻿@{
+﻿@model IEnumerable<UsersWithRolesViewModel>
+
+@{
     ViewData["Title"] = "User Management";
+    List<UsersWithRolesViewModel> users = Model?.ToList() ?? new List<UsersWithRolesViewModel>();
+    List<string> roles = users
+        .SelectMany(u => u.AvailableRoles ?? Enumerable.Empty<string>())
+        .Distinct()
+        .ToList();
 }
 
 <div class="container-fluid py-2 default-cursor-container">
@@ -8,41 +15,84 @@
             <div>
                 <p class="text-uppercase small fw-semibold mb-1">Administrator • Accounts & Roles</p>
                 <h1 class="h3 fw-bold glow-text mb-1">User Management</h1>
-                <p class="mb-0 small">Mock view for verifying User Management navigation and layout rendering.</p>
+                <p class="mb-0 small">Manage user roles and remove accounts with immediate session invalidation.</p>
             </div>
-            <span class="badge border px-3 py-2">3 Mock Accounts</span>
+            <span class="badge border px-3 py-2">@users.Count Accounts</span>
         </div>
     </section>
 
-    <div class="row g-3">
-        <div class="col-12 col-md-4">
-            <div class="card terminal-card border rounded-4 p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold glow-text">admin@investorvirtual.local</span>
-                    <span class="badge bg-success px-2 py-1">Administrator</span>
-                </div>
-                <p class="card-text small mb-0">Full area access • Mock account</p>
-            </div>
-        </div>
+    <div class="card terminal-card border rounded-4 p-3 p-md-4 shadow-sm">
+        @if (users.Count == 0)
+        {
+            <p class="text-center small opacity-75 my-4 mb-0">No user accounts found.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (UsersWithRolesViewModel user in users)
+                        {
+                            bool isCurrentUser = !string.IsNullOrEmpty(user.CurrentAdminId) && user.UserId == user.CurrentAdminId;
 
-        <div class="col-12 col-md-4">
-            <div class="card terminal-card border rounded-4 p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold glow-text">trader01@investorvirtual.local</span>
-                    <span class="badge border px-2 py-1">Investor</span>
-                </div>
-                <p class="card-text small mb-0">Standard portfolio user • Mock account</p>
-            </div>
-        </div>
+                            <tr>
+                                <td class="fw-semibold">@user.UserEmail</td>
+                                <td>
+                                    <span class="badge @(user.UserRole == "Administrator" ? "bg-success" : "border") px-2 py-1">
+                                        @user.UserRole
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    @if (isCurrentUser)
+                                    {
+                                        <span class="small opacity-75 fst-italic">You cannot self-manage your own account.</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-primary fw-semibold"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#manageRoleModal"
+                                                    data-user-id="@user.UserId"
+                                                    data-user-email="@user.UserEmail"
+                                                    data-current-role="@user.UserRole">
+                                                Manage
+                                            </button>
 
-        <div class="col-12 col-md-4">
-            <div class="card terminal-card border rounded-4 p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold glow-text">trader02@investorvirtual.local</span>
-                    <span class="badge border px-2 py-1">Investor</span>
-                </div>
-                <p class="card-text small mb-0">Standard portfolio user • Mock account</p>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger js-open-delete-modal"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#confirmDeleteModal"
+                                                    data-delete-id="@user.UserId"
+                                                    data-delete-label="@user.UserEmail"
+                                                    data-delete-param="UserId"
+                                                    data-delete-url="@Url.Action("DeleteUser", "UserManagement", new { area = "Administrator" })">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
-        </div>
+        }
     </div>
 </div>
+
+<partial name="_ManageRoleModal" model="roles" />
+<partial name="_ConfirmDeleteModal" />
+
+@section Scripts {
+    <script src="~/js/administrator/manage-role-modal.js" asp-append-version="true"></script>
+    <script src="~/js/administrator/confirm-delete-modal.js" asp-append-version="true"></script>
+}

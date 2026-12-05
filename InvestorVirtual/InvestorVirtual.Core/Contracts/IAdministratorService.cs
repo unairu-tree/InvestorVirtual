@@ -24,11 +24,11 @@ public interface IAdministratorService
     Task<IEnumerable<AssetsResponseModel>> GetAllAssets();
 
     // A method to delist the targeted asset from the site (it remains in the database -> soft-deletion)
-    Task<bool> DelistAsset(int id);
+    Task<bool> DelistAssetAsync(int id);
 
     // A method to list the targeted asset back on the site (it uses the recovery option of the repository)
-    Task<bool> ListAsset(int id);
+    Task<bool> ListAssetAsync(int id);
 
     // A method to fully delete the targeted asset from the database
-    Task<bool> DeleteAsset(int id);
+    Task<bool> DeleteAssetAsync(string ticker);
 }

@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Learning";
+
+    bool canManageTerms = User.IsInRole("Moderator") || User.IsInRole("Administrator");
 }
 
 <div class="container py-4 default-cursor-container">
@@ -13,7 +15,7 @@
         </div>
 
         <!-- + Add Term Action Button -->
-        @if (User.Identity?.IsAuthenticated ?? false)
+        @if (canManageTerms)
         {
             <div>
                 <a asp-action="Create" class="btn auth-btn-primary d-inline-flex align-items-center gap-2 px-4 py-2">
@@ -31,7 +33,7 @@
                 <div class="card terminal-card border rounded-3 h-100 p-3">
 
                     <!-- Top Right Action Icons Container -->
-                    @if (User.Identity?.IsAuthenticated ?? false)
+                    @if (canManageTerms)
                     {
                         <div class="position-absolute top-0 end-0 p-3 d-flex align-items-center gap-2">
                             <!-- Edit Button (Keeps theme settings via auth-btn-primary style) -->

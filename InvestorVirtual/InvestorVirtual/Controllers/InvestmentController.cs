@@ -70,16 +70,33 @@ public class InvestmentController(
             return NotFound();
         }
 
+        DetailsViewModel detailsViewModel = new();
         bool portfolioExists = await investmentService.PortfolioExistsAsync(userId!);
 
         if (!portfolioExists)
         {
-            return NotFound();
+            detailsViewModel = new()
+            {
+                Id = asset.Id,
+                Ticker = asset.Ticker,
+                CompanyName = asset.CompanyName,
+                ShortDescription = asset.ShortDescription,
+                Sector = asset.Sector,
+                LogoPath = asset.LogoPath,
+
+                IsBullishVolume = await investmentService.IsBullishVolumeAsync(ticker, currentDay),
+
+                Events = events,
+
+                PortfolioExists = false // If the portfolio does not exist, set this to false so the view can handle it accordingly
+            };
+
+            return View(detailsViewModel);
         }
 
         HoldingsResponseModel holdings = await investmentService.GetHoldingsAsync(userId!, ticker);
 
-        DetailsViewModel detailsViewModel = new()
+        detailsViewModel = new()
         {
             Id = asset.Id,
             Ticker = asset.Ticker,
@@ -95,7 +112,9 @@ public class InvestmentController(
             Events = events,
 
             AvailableCash = holdings.AvailableCash,
-            OwnedShares = holdings.OwnedShares
+            OwnedShares = holdings.OwnedShares,
+
+            PortfolioExists = true // If the portfolio exists, set this to true so the view can handle it accordingly
         };
 
         return View(detailsViewModel);

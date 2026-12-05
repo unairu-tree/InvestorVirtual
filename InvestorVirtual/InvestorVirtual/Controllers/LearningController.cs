@@ -14,7 +14,6 @@ using static InvestorVirtual.GCommon.ApplicationConstants;
 public class LearningController(ILearningService learningService, ITermCategoryService termCategoryService) : BaseController
 {
     [HttpGet]
-    [AllowAnonymous]
     public async Task<IActionResult> Index([FromQuery] int page = 1) // The view hands a page number in the query and I pull it with this attribute to hand to the service
     {
         // A guardrail for the page number to not be less than 1, since that would break the pagination logic in the service
@@ -40,6 +39,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
     }
 
     [HttpGet]
+    [Authorize(Roles = "Moderator,Administrator")]
     public IActionResult Create()
     {
         // Populating the "multi-way" model's category collection
@@ -52,6 +52,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
     }
 
     [HttpPost]
+    [Authorize(Roles = "Moderator,Administrator")]
     public async Task<IActionResult> Create(LearningTermInputModel model)
     {
         if (!ModelState.IsValid)
@@ -113,6 +114,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
 
     [HttpGet]
     [Route("Learning/Edit/{id}/{slug}")]
+    [Authorize(Roles = "Moderator,Administrator")]
     public async Task<IActionResult> Edit(int id, string slug)
     {
         LearningServiceModel? existingTerm = await learningService.GetLearningTermAsync(id, slug);
@@ -136,6 +138,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
 
     [HttpPost]
     [Route("Learning/Edit/{id}/{slug}")]
+    [Authorize(Roles = "Moderator,Administrator")]
     public async Task<IActionResult> Edit([FromRoute] int id, [FromRoute] string slug, LearningTermInputModel model)
     {
         LearningServiceModel? existingTerm = await learningService.GetLearningTermAsync(id, slug);
@@ -202,6 +205,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
 
     [HttpGet]
     [Route("Learning/Delete/{id}/{slug}")]
+    [Authorize(Roles = "Moderator,Administrator")]
     public async Task<IActionResult> Delete(int id, string slug) // Using both the ID and Slug so the user does not tamper their way into opening a wrong term deletion screen
     {
         LearningServiceModel? term = await learningService.GetLearningTermAsync(id, slug);
@@ -217,6 +221,7 @@ public class LearningController(ILearningService learningService, ITermCategoryS
     [HttpPost]
     [ActionName("Delete")]
     [Route("Learning/Delete/{id}/{slug}")]
+    [Authorize(Roles = "Moderator,Administrator")]
     public async Task<IActionResult> DeleteConfirmed(int id, string slug) // Using both the ID and Slug so even if the user opens a deletion screen normally, they don't tamper their way into deleting the wrong term
     {
         LearningServiceModel? term = await learningService.GetLearningTermAsync(id, slug);

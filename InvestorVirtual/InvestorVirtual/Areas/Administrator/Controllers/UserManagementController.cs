@@ -11,11 +11,14 @@ public class UserManagementController(IAdministratorService administratorService
     [HttpGet]
     public async Task<IActionResult> Index()
     {
+        string? adminId = GetUserId();
+
         IEnumerable<UsersWithRolesResponseModel> users = await administratorService.GetUsersWithRolesAsync();
         IEnumerable<string> roles = await administratorService.GetRoleNamesAsync();
 
         IEnumerable<UsersWithRolesViewModel> usersAndRoles = users.Select(user => new UsersWithRolesViewModel
         {
+            CurrentAdminId = adminId!,
             UserId = user.UserId,
             UserEmail = user.UserEmail,
             UserRole = user.UserRole,

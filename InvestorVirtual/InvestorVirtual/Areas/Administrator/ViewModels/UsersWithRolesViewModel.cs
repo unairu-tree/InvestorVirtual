@@ -2,6 +2,8 @@
 
 public class UsersWithRolesViewModel
 {
+    public string CurrentAdminId { get; set; } = null!;
+
     public string UserId { get; set; } = null!;
 
     public string UserEmail { get; set; } = null!;

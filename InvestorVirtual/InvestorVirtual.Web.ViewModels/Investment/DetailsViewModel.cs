@@ -32,4 +32,7 @@ public class DetailsViewModel
     public decimal AvailableCash { get; set; }
 
     public decimal OwnedShares { get; set; }
+
+    // Portfolio existance check for button rendering
+    public bool PortfolioExists { get; set; }
 }

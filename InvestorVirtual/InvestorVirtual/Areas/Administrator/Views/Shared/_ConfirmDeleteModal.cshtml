@@ -1,0 +1,26 @@
+﻿<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content terminal-card border rounded-4">
+            <form id="confirmDeleteForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="border-bottom: 1px solid var(--terminal-border);">
+                    <h5 class="modal-title fw-bold glow-text" id="confirmDeleteModalLabel">Confirm Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small mb-2">
+                        Are you sure you want to delete <strong id="deleteTargetName">this item</strong>?
+                    </p>
+                    <p class="small mb-0 opacity-75" id="deleteWarningText">This action cannot be undone.</p>
+                    <input type="hidden" id="deleteTargetId" name="Id" />
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--terminal-border);">
+                    <div class="d-flex gap-2 w-100">
+                        <button type="button" class="btn btn-secondary fw-semibold py-2 px-3 flex-fill" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger fw-semibold py-2 px-3 flex-fill" id="confirmDeleteSubmitBtn">Delete</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,40 @@
+﻿@model IEnumerable<string>
+
+@{
+    List<string> availableRoles = Model?.ToList() ?? new List<string>();
+}
+
+<div class="modal fade" id="manageRoleModal" tabindex="-1" aria-labelledby="manageRoleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content terminal-card border rounded-4">
+            <form asp-area="Administrator"
+                  asp-controller="UserManagement"
+                  asp-action="AssignRole"
+                  method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="border-bottom: 1px solid var(--terminal-border);">
+                    <h5 class="modal-title fw-bold glow-text" id="manageRoleModalLabel">Manage User Role</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small mb-3">
+                        Account: <strong id="manageRoleUserEmail"></strong>
+                    </p>
+                    <input type="hidden" id="manageRoleUserId" name="userId" />
+
+                    <label for="manageRoleSelect" class="form-label small fw-semibold">Role</label>
+                    <select id="manageRoleSelect" name="roleName" class="form-select">
+                        @foreach (string role in availableRoles)
+                        {
+                            <option value="@role">@role</option>
+                        }
+                    </select>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--terminal-border);">
+                    <button type="button" class="btn btn-danger fw-semibold py-2 px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn auth-btn-primary fw-semibold py-2 px-3">Save Role</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
