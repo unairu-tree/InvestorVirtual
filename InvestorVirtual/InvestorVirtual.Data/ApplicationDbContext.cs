@@ -25,8 +25,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public virtual DbSet<PortfolioStock> PortfolioStocks { get; set; } = null!;
 
-    public virtual DbSet<DaySimulation> DaySimulations { get; set; } = null!;
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

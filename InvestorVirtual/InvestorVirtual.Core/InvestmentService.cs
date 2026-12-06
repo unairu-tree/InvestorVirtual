@@ -17,8 +17,7 @@ public class InvestmentService(
     IEventRepository eventRepository,
     IPortfolioStockRepository portfolioStockRepository,
     IPortfolioRepository portfolioRepository,
-    ITransactionRepository transactionRepository,
-    IDaySimulationRepository daySimulationRepository
+    ITransactionRepository transactionRepository
     ) : IInvestmentService
 {
     // Fetching all assets with optional search and sector filters
@@ -217,7 +216,8 @@ public class InvestmentService(
             {
                 Guid = userId, // Sets matching GUID to user GUID
                 UserGuid = userId, // Binds to the user
-                Balance = StartingBalance // Sets starting balance
+                Balance = StartingBalance, // Sets starting balance
+                Day = StartingDay // Sets the starting day
             };
 
             await portfolioRepository.AddAsync(portfolio);
@@ -369,9 +369,10 @@ public class InvestmentService(
         string ticker = request.Ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
 
         // Not validating day since it is not passed in the request and is fetched from the DB instead, so it will always be valid
-        int currentDay = await daySimulationRepository
+        int currentDay = await portfolioRepository
             .AllAsNoTracking()
-            .Select(d => d.Day)
+            .Where(p => p.Guid == request.UserId)
+            .Select(p => p.Day)
             .FirstOrDefaultAsync();
 
         // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
@@ -511,9 +512,10 @@ public class InvestmentService(
         string ticker = request.Ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
 
         // Not validating day since it is not passed in the request and is fetched from the DB instead, so it will always be valid
-        int currentDay = await daySimulationRepository
+        int currentDay = await portfolioRepository
             .AllAsNoTracking()
-            .Select(d => d.Day)
+            .Where(p => p.Guid == request.UserId)
+            .Select(p => p.Day)
             .FirstOrDefaultAsync();
 
         // Fetching the stock and portfolio from the database, ensuring they exist and are not deleted
@@ -628,6 +630,37 @@ public class InvestmentService(
         }
     }
 
+    // This method sends the current day from the database up for the controller to use
+    public async Task<int> GetSimulationStatusAsync(string portfolioGuidOrUserId)
+    {
+        return await portfolioRepository
+        .AllAsNoTracking()
+        .Where(p => p.Guid == portfolioGuidOrUserId)
+        .Select(p => p.Day)
+        .FirstOrDefaultAsync();
+    }
+
+    // This method is used by the controller's specific action that is tied to specific buttons in the view
+    public async Task<int> AdvanceDayAsync(string portfolioGuidOrUserId)
+    {
+        Portfolio? portfolio = await portfolioRepository
+        .All()
+        .FirstOrDefaultAsync(p => p.Guid == portfolioGuidOrUserId);
+
+        if (portfolio == null)
+        {
+            return 0;
+        }
+
+        if (portfolio.Day < MaxSimulationDays)
+        {
+            portfolio.Day++;
+            await portfolioRepository.SaveChangesAsync();
+        }
+
+        return portfolio.Day;
+    }
+
     // Resets the user's portfolio to the starting balance and removes all transactions
     public async Task ResetSimulationAsync(string portfolioGuidOrUserId)
     {
@@ -642,6 +675,7 @@ public class InvestmentService(
 
         // Resets the starting balance
         currentPortfolio.Balance = StartingBalance;
+        currentPortfolio.Day = StartingDay;
 
         // Gets the list of portfolio stocks mapping table to remove
         IEnumerable<PortfolioStock> portfolioStocksToRemove = await portfolioStockRepository

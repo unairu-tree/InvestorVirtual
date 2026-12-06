@@ -48,6 +48,12 @@ public interface IInvestmentService
     // A method to sell a stock and return a response model with the result of the operation
     Task<TradeResultResponseModel> SellStockAsync(SellStockRequestModel request);
 
+    // A method to get the current simulation status
+    Task<int> GetSimulationStatusAsync(string portfolioGuidOrUserId);
+
+    // A method to advance and return the current day
+    Task<int> AdvanceDayAsync(string portfolioGuidOrUserId);
+
     // A method to restart the simulation - for the portfolio it sets balance back to default and clears all transactions, but keeps the watchlist
     Task ResetSimulationAsync(string portfolioGuidOrUserId);
 }

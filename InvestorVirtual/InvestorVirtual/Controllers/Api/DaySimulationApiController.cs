@@ -12,20 +12,21 @@ using static InvestorVirtual.GCommon.ApplicationConstants;
 [Authorize]
 [Route("api/day-simulation")]
 [ApiController]
-public class DaySimulationApiController(IInvestmentService investmentService, IDaySimulationService simulationService, ILogger<DaySimulationApiController> logger) : ControllerBase
+public class DaySimulationApiController(IInvestmentService investmentService, ILogger<DaySimulationApiController> logger) : ControllerBase
 {
     [HttpPost("advance-day")]
     public async Task<IActionResult> AdvanceDay()
     {
         // Gets user ID and checks if the user is authorized to perform the action
         string? userId = GetUserId();
+
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized(new { message = "You must be logged in." });
         }
 
         // Gets the current day from the simulation
-        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
+        int currentDay = await investmentService.GetSimulationStatusAsync(userId);
 
         // If the day is equal to or higher than 10 notifies the user that they are on the last day of simulation
         if (currentDay >= MaxSimulationDays)
@@ -39,7 +40,7 @@ public class DaySimulationApiController(IInvestmentService investmentService, ID
         }
 
         // Otherwise it advances the day and gets the new value
-        int newDay = await simulationService.AdvanceDayAsync();
+        int newDay = await investmentService.AdvanceDayAsync(userId);
 
         string message = newDay == MaxSimulationDays
             ? $"You have reached Day {MaxSimulationDays}! Simulation complete."
@@ -72,10 +73,7 @@ public class DaySimulationApiController(IInvestmentService investmentService, ID
 
         try
         {
-            // Resets simulation back to day 1
-            await simulationService.ResetSimulationAsync(); // Days are seeded by default and method does not accept parameter as well, attacks shouldn't be able to break this
-
-            // Resets the user's portfolio balance and clears their transactions
+            // // Resets the user's portfolio balance, simulation day and clears their transactions, watchlist, and owned assets
             await investmentService.ResetSimulationAsync(userId);
 
             return Ok(new

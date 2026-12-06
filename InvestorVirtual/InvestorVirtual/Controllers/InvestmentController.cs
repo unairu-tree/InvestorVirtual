@@ -10,14 +10,20 @@ using InvestorVirtual.Services.Core.Data.Investment.Response;
 
 public class InvestmentController(
     IInvestmentService investmentService,
-    IDaySimulationService simulationService,
     ILogger<InvestmentController> logger
     ) : BaseController
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? searchQuery, string? sector, string? sorting)
     {
-        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
+        string? userId = GetUserId();
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized(); // If the user is not logged in, return a unauthorized (this should never happen due to the [Authorize] attribute on the base controller)
+        }
+
+        int currentDay = await investmentService.GetSimulationStatusAsync(userId);
 
         IQueryable<AssetsResponseModel> allAssets = investmentService.GetAllAssets(searchQuery, sector);
 
@@ -47,12 +53,11 @@ public class InvestmentController(
     [HttpGet]
     public async Task<IActionResult> Details(string ticker)
     {
-        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
         string? userId = GetUserId();
 
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized();
+            return Unauthorized(); // If the user is not logged in, return a unauthorized (this should never happen due to the [Authorize] attribute on the base controller)
         }
 
         AssetsResponseModel? asset = await investmentService.GetAssetAsync(ticker);
@@ -60,6 +65,14 @@ public class InvestmentController(
         if (asset == null) // Potentially add a user ID check, but the [Authorize] on the base controller that this controlelr inherits from guarantees me that the user cannot reach details without logging in or registering first
         {
             return NotFound();
+        }
+
+        int currentDay = await investmentService.GetSimulationStatusAsync(userId);
+
+        // This if check seeis if the day is 0, which means there is no portfolio created yet. Reasons for it being implemented like this is so we can fill the IEnumerable below once, instead of filling it twice depending on whether the portfolio exists or not
+        if (currentDay == 0)
+        {
+            currentDay = 1;
         }
 
         IEnumerable<EventResponseModel> events = await investmentService.GetAllEventsAsync(asset.Id , currentDay);
@@ -123,12 +136,11 @@ public class InvestmentController(
     [HttpGet]
     public async Task<IActionResult> Portfolio()
     {
-        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
         string? userId = GetUserId();
 
         if (string.IsNullOrEmpty(userId))
         {
-            return BadRequest(); // If the user is not logged in, return a bad request (this should never happen due to the [Authorize] attribute on the base controller)
+            return Unauthorized(); // If the user is not logged in, return a unauthorized (this should never happen due to the [Authorize] attribute on the base controller)
         }
 
         // Even though we can use the user ID to directly fetch the portfolio, we use this method to make sure a portfolio gets created if that is where the user visits first
@@ -141,6 +153,8 @@ public class InvestmentController(
         {
             return NotFound(); // If the portfolio is not found, return a 404 (this should never happen due to the previous method call)
         }
+
+        int currentDay = await investmentService.GetSimulationStatusAsync(portfolioGuid);
 
         // Sends the portfolio back so metric calculations can be made
         PortfolioMetricsResponseModel portfolioMetrics = await investmentService.CalculatePortfolioMetricsAsync(portfolioResponse, currentDay);
@@ -161,8 +175,15 @@ public class InvestmentController(
     [HttpPost]
     public async Task<IActionResult> AdvanceDay()
     {
+        string? userId = GetUserId();
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized(); // If the user is not logged in, return a unauthorized (this should never happen due to the [Authorize] attribute on the base controller)
+        }
+
         // Gets the current day from the simulation
-        int currentDay = (await simulationService.GetSimulationStatusAsync()).Day;
+        int currentDay = await investmentService.GetSimulationStatusAsync(userId);
     
         // If the day is equal to or higher than 10 notifies the user that they are on the last day of simulation
         if (currentDay >= 10)
@@ -172,7 +193,7 @@ public class InvestmentController(
         }
     
         // Otherwise it advances the day and gets the new value
-        int newDay = await simulationService.AdvanceDayAsync();
+        int newDay = await investmentService.AdvanceDayAsync(userId);
     
         if (newDay == 10)
         {
@@ -194,17 +215,18 @@ public class InvestmentController(
         string? userId = GetUserId(); // Uses base controller method to get the user ID
     
         if (string.IsNullOrEmpty(userId))
+        {
             return RedirectToPage("/Account/Login", new { area = "Identity" }); // If an attack is done without an actual user the logic will prompt the user to the log-in page
-    
+        }
+
         if (!await investmentService.PortfolioExistsAsync(userId)) // If by any chance they are able to send a false request I utilize the matching guids for user/portfolio and use the base controller's method-found user guid to check if a portfolio exits
+        {
             return NotFound(); // If not I return 404 (Will be changed to custom 404 later down the line for exam requirements)
-    
+        }
+
         try
         {
-            // Resets simulation back to day 1
-            await simulationService.ResetSimulationAsync(); // Days are seeded by default and method does not accept parameter as well, attacks shouldn't be able to break this
-    
-            // Resets the user's portfolio balance and clears their transactions
+            // Resets the user's portfolio balance, simulation day and clears their transactions, watchlist, and owned assets
             await investmentService.ResetSimulationAsync(userId);
     
             TempData["SuccessMessage"] = "Simulation has been reset to Day 1."; // Displays a message

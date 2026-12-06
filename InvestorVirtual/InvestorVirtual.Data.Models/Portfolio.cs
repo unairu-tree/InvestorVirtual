@@ -28,6 +28,10 @@ public class Portfolio : ISoftDeletableEntity
     [Comment("The current balance of the portfolio, representing the amount of money available for investment.")]
     public decimal Balance { get; set; }
 
+    [Range(StartingDay, MaxSimulationDays)]
+    [Comment("The simulation starts on day 1 and has a maximum of 10 days")]
+    public int Day { get; set; }
+
     [Comment("A list of all the stocks watchlisted in this portfolio.")]
     public virtual ICollection<PortfolioStock> PortfolioStocks { get; set; } = new List<PortfolioStock>();
 

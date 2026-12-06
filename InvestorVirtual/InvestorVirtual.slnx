@@ -14,7 +14,10 @@
     <File Path="../README.md" />
     <File Path="TextFile1.txt" />
   </Folder>
-  <Folder Name="/Tests/" />
+  <Folder Name="/Tests/">
+    <Project Path="InvestorVirtual.Controllers.Tests/InvestorVirtual.Controllers.Tests.csproj" Id="f5926a57-d320-47a4-85eb-53777e01f3f4" />
+    <Project Path="InvestorVirtual.Services.Tests/InvestorVirtual.Services.Tests.csproj" Id="336aecb1-74de-48d6-914f-090083b558dd" />
+  </Folder>
   <Folder Name="/Web/">
     <Project Path="InvestorVirtual.Web.Infrastructure/InvestorVirtual.Web.Infrastructure.csproj" Id="17729f25-9586-4e1d-8979-bb90c02dea3d" />
     <Project Path="InvestorVirtual.Web.ViewModels/InvestorVirtual.Web.ViewModels.csproj" Id="838e7a8b-b5b5-4050-b71a-ab29a3b74f4d" />
