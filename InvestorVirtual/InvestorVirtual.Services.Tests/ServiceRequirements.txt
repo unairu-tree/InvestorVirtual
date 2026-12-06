@@ -1,0 +1,206 @@
+SOFTWARE REQUIREMENTS SPECIFICATION (SWE.1)
+InvestorVirtual Services Unit Tests
+
+Source basis: Current implementations of AdministratorService, HomeService,
+InvestmentService, LearningService, and TermCategoryService. Requirements below
+specify observable service behavior and are grouped by their corresponding test
+class. Repository data and external collaborators (Identity managers, repositories,
+cache, logger, and database transactions) are controlled by the unit-test setup.
+
+1. AdministratorServiceTests
+
+ADM-001  GetAnalyticsAsync shall return counts for users, assets, portfolio-stock
+         entries, transactions, and learning terms in the corresponding response
+         properties.
+ADM-002  GetUsersWithRolesAsync shall return each user with its ID, email, and
+         first assigned role; users without roles shall have the role name
+         "No Role".
+ADM-003  GetUsersWithRolesAsync shall order results by role priority
+         Administrator, Moderator, User, then all other roles, and by email
+         ascending within the same priority.
+ADM-004  GetRoleNamesAsync shall return non-null role names in ascending
+         alphabetical order.
+ADM-005  AssignRoleAsync shall return false without changing roles when the user
+         ID or role name is null, empty, or whitespace.
+ADM-006  AssignRoleAsync shall prevent an administrator from assigning a role to
+         their own account when the supplied current administrator ID exactly
+         matches the target ID.
+ADM-007  AssignRoleAsync shall return false when the target user does not exist
+         or the requested role does not exist.
+ADM-008  AssignRoleAsync shall remove all existing roles before assigning the
+         requested role; a failed removal shall return false without attempting
+         role assignment.
+ADM-009  AssignRoleAsync shall return whether adding the requested role succeeds
+         and shall set cache key "ReassignedUser_<userId>" to true for 30 minutes
+         after the add attempt.
+ADM-010  DeleteUserAsync shall return false without deleting when the user ID is
+         null, empty, or whitespace, or when it matches the current administrator
+         ID exactly.
+ADM-011  DeleteUserAsync shall return false when the target user is missing or
+         Identity reports deletion failure; on successful deletion it shall set
+         cache key "DeletedUser_<userId>" to true for 30 minutes and return true.
+ADM-012  GetAllAssets shall return each asset, including soft-deleted assets,
+         with its ID, ticker, company name, logo path, and deletion state.
+ADM-013  DelistAssetAsync shall return false when no active asset has the given
+         ID; otherwise it shall soft-delete the asset and all events associated
+         with that ID, save the stock repository, and return true.
+ADM-014  ListAssetAsync shall return false when no asset (including deleted
+         assets) has the given ID; otherwise it shall recover the asset and all
+         associated events, save the stock repository, and return true.
+ADM-015  DeleteAssetAsync shall return false when no asset (including deleted
+         assets) has the supplied ticker; otherwise it shall permanently remove
+         the asset, save the stock repository, and return true.
+
+2. HomeServiceTests
+
+HOME-001 GetAssetShowcasesAsync shall return at most ten active assets ordered
+         by ascending asset ID, projecting each asset's ticker and logo path.
+
+3. InvestmentServiceTests
+
+INV-001  GetAllAssets shall return asset response projections containing ID,
+         ticker, company name, short description, sector, and logo path.
+INV-002  GetAllAssets shall apply a case-insensitive substring search across
+         ticker and company name when search text is provided, trimming the
+         search text before matching.
+INV-003  GetAllAssets shall apply a case-insensitive sector substring filter
+         when sector text is provided, trimming the sector text before matching.
+         When both filters are provided, results shall satisfy both filters;
+         null, empty, and whitespace filters shall be ignored.
+INV-004  GetAssetAsync shall trim and uppercase the supplied ticker before
+         matching, return the matching projected asset, and return null when no
+         asset matches.
+INV-005  GetAllEventsAsync shall return events for the requested stock, ordered
+         by date ascending and then event ID ascending, limited to currentDay,
+         with the event ID, title, date, price, news, and analysis projected.
+INV-006  IsBullishVolumeAsync shall return true when currentDay is one or less.
+         For later days, given at least two eligible events, it shall compare
+         the latest and preceding event prices among events for the ticker up to
+         currentDay (ordered by date); it shall return true only when the latest
+         price is greater.
+INV-007  ToggleWatchlistAsync shall trim and uppercase the ticker and return
+         false without changing portfolio entries if the matching active stock
+         does not exist.
+INV-008  ToggleWatchlistAsync shall turn an existing watchlist entry off and
+         return false; it shall retain that entry if shares are owned, and
+         remove it if no shares are owned.
+INV-009  ToggleWatchlistAsync shall turn an existing non-watchlisted entry on
+         and return true. If no portfolio-stock entry exists, it shall create
+         one as watchlisted with zero shares and return true. Successful
+         changes shall be saved.
+INV-010  IsInWatchlistAsync shall trim and uppercase the ticker and return true
+         only when the specified portfolio has a matching stock entry marked in
+         the watchlist.
+INV-011  IsOwnedAsync shall trim and uppercase the ticker and return true only
+         when the specified portfolio has a matching stock entry with shares
+         owned greater than zero.
+INV-012  GetOrCreatePortfolioGuidAsync shall return the existing portfolio
+         GUID for the user when present. Otherwise it shall create and save a
+         portfolio whose GUID and user ID equal the supplied user ID, balance
+         is 10000, and simulation day is 1, then return that GUID.
+INV-013  PortfolioExistsAsync shall return true only when a portfolio with the
+         supplied GUID exists.
+INV-014  GetPortfolioAsync shall return null when the GUID is not found.
+         Otherwise it shall return the balance, portfolio-stock entries that
+         are watchlisted or have positive shares (ordered by ticker ascending),
+         and transaction projections with total value equal to shares times
+         price per share.
+INV-015  GetPortfolioAsync shall order transactions by milestone step
+         descending, ticker ascending, then transaction ID descending.
+INV-016  GetHoldingsAsync shall trim and uppercase the ticker and return the
+         specified portfolio's balance and matching stock's shares owned; when
+         either lookup has no result, its corresponding decimal value shall be
+         zero.
+INV-017  CalculatePortfolioMetricsAsync shall calculate holdings value by
+         summing shares owned multiplied by each stock's price at the selected
+         current-day event; the event selection shall be ordered by date and
+         skip max(0, currentDay - 1) events. A stock without a selected event
+         shall contribute zero.
+INV-018  CalculatePortfolioMetricsAsync shall return total portfolio value as
+         the supplied portfolio balance plus holdings value.
+INV-019  BuyStockAsync shall return failure with error "Invalid request." for
+         a null request, blank ticker, or quantity less than or equal to zero.
+INV-020  BuyStockAsync shall trim and uppercase the ticker, and return failure
+         with "Portfolio not found." or "Stock not found." when the required
+         portfolio or active stock is missing.
+INV-021  BuyStockAsync shall return failure with "Current price is invalid."
+         when the selected current-day price is less than or equal to zero.
+INV-022  BuyStockAsync shall return failure with "Insufficient funds." when
+         purchase cost exceeds the portfolio balance, without completing the
+         trade.
+INV-023  A successful BuyStockAsync shall deduct quantity multiplied by the
+         current price from the balance, add the quantity to an existing
+         portfolio-stock entry or create one, and record a buy transaction at
+         the current simulation day and price. All successful changes shall be
+         saved and committed atomically.
+INV-024  A successful BuyStockAsync shall return a success result with a
+         message identifying quantity, singular/plural "share(s)", and the
+         normalized ticker. An exception during the transactional operation
+         shall roll back and return failure with
+         "Could not complete buy order due to a database error."
+INV-025  SellStockAsync shall return failure with error "Invalid request." for
+         a null request, blank ticker, or quantity less than or equal to zero;
+         it shall normalize the ticker and return the same missing-portfolio,
+         missing-stock, and invalid-price errors as BuyStockAsync.
+INV-026  SellStockAsync shall return failure with "You do not own any shares of
+         this stock." when no portfolio-stock entry exists, or
+         "Insufficient shares to sell." when owned shares are less than the
+         requested quantity, without completing the trade.
+INV-027  A successful SellStockAsync shall subtract the sold quantity, add
+         quantity multiplied by current price to the balance, and record a sell
+         transaction at the current simulation day and price. When no shares
+         remain and the entry is not watchlisted, it shall remove the entry.
+         Successful changes shall be saved and committed atomically.
+INV-028  A successful SellStockAsync shall return a success result with a
+         message identifying quantity, singular/plural "share(s)", and the
+         normalized ticker. An exception during the transactional operation
+         shall roll back and return failure with
+         "Could not complete sale order due to a database error."
+INV-029  GetSimulationStatusAsync shall return the stored simulation day for
+         the supplied portfolio GUID, or zero when no matching portfolio exists.
+INV-030  AdvanceDayAsync shall return zero when the portfolio does not exist;
+         otherwise it shall increment and save the day only when it is below
+         ten, and return the resulting day without exceeding ten.
+INV-031  ResetSimulationAsync shall do nothing when the portfolio does not
+         exist. For an existing portfolio, it shall reset balance to 10000 and
+         day to 1, remove all associated portfolio-stock entries and
+         transactions, and save the changes.
+
+4. LearningServiceTests
+
+LRN-001  GetAllLearningTermsAsync shall return terms ordered by term name
+         ascending, with at most ten terms per page and the requested page
+         offset, projecting ID, slug, term name, description, and category.
+LRN-002  GetLearningTermAsync shall return the projected term matching both the
+         supplied ID and slug, or null when no term matches.
+LRN-003  LearningTermExistsAsync shall return true only when a term matches
+         both the supplied name and slug.
+LRN-004  LearningTermExistsForEditAsync shall return true when any term other
+         than the current ID has either the supplied slug or the supplied name;
+         otherwise it shall return false.
+LRN-005  AddLearningTermAsync shall create and save a term with the supplied
+         name, slug, description, and category ID converted to the category
+         enum when no term with that name or slug exists (including deleted
+         terms).
+LRN-006  AddLearningTermAsync shall recover a matching soft-deleted term and
+         replace its name, slug, description, and category with the request
+         values before saving.
+LRN-007  AddLearningTermAsync shall throw InvalidOperationException when the
+         matching term is not soft-deleted. Any exception during add shall be
+         logged as an error and rethrown.
+LRN-008  EditLearningTermAsync shall locate a non-deleted term by both ID and
+         current slug, update its name, slug, description, and category, and
+         save the changes.
+LRN-009  EditLearningTermAsync shall throw InvalidOperationException when the
+         term matching both ID and current slug is not found; exceptions shall
+         be logged as errors and rethrown.
+LRN-010  DeleteLearningTermAsync shall soft-delete and save an existing active
+         term; when no active term with the ID exists, it shall make no changes.
+LRN-011  GetTotalLearningTermsCountAsync shall return the count of active
+         learning terms.
+
+5. TermCategoryServiceTests
+
+CAT-001  GetAllCategories shall return one model for every TermCategory enum
+         value, with the integer enum value as ID and the enum's display name
+         as Name.
