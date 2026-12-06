@@ -2,9 +2,15 @@
 
 @{
     ViewData["Title"] = $"{Model.CompanyName} Details";
-}
 
-@{
+    string perfClass = Model.PerformancePercent > 0m
+        ? "text-success"
+        : Model.PerformancePercent < 0m
+            ? "text-danger"
+            : "text-secondary";
+
+    string sign = Model.PerformancePercent > 0m ? "+" : string.Empty;
+
     var latestEvent = Model.Events.LastOrDefault();
 }
 
@@ -52,6 +58,9 @@
                             <div class="mt-3">
                                 <span class="text-uppercase small tracking-wider" style="color: var(--terminal-text); opacity: 0.7;">Current Price</span>
                                 <h2 class="fw-bold text-success mb-0">€@(latestEvent?.Price?.PriceValue.ToString("F2") ?? "0.00")</h2>
+                                <span class="fw-semibold @perfClass">
+                                    @($"{sign}{Model.PerformancePercent:0.00}%")
+                                </span>
                             </div>
                         </div>
 

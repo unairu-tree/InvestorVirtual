@@ -27,15 +27,48 @@ public class InvestmentController(
 
         IQueryable<AssetsResponseModel> allAssets = investmentService.GetAllAssets(searchQuery, sector);
 
+        // Separate sorting check for performance
+        if (sorting == "PerformanceAsc" || sorting == "PerformanceDesc")
+        {
+            // Materializes the query into a list
+            List<AssetsResponseModel> filteredAssets = await allAssets.ToListAsync();
+
+            // Pulls in the performance for the group of assets
+            Dictionary<int, decimal> performances = await investmentService.GetAssetsPerformanceAsync(currentDay, filteredAssets.Select(a => a.Id));
+
+            // Sorts the group of assets based on the users choice for performance ascending or descending
+            IEnumerable<AssetsResponseModel> sortedByPerformance = sorting == "PerformanceAsc"
+                ? filteredAssets.OrderBy(a => performances.GetValueOrDefault(a.Id, 0m)).ThenBy(a => a.Id)
+                : filteredAssets.OrderByDescending(a => performances.GetValueOrDefault(a.Id, 0m)).ThenBy(a => a.Id);
+
+            // Projects to the ViewModel and returns to the view.
+            IEnumerable<AssetsViewModel> performanceViewModel = sortedByPerformance
+                .Select(a => new AssetsViewModel
+                {
+                    Ticker = a.Ticker,
+                    CompanyName = a.CompanyName,
+                    Sector = a.Sector,
+                    LogoPath = a.LogoPath,
+                    PerformancePercent = performances.GetValueOrDefault(a.Id, 0m)
+                })
+                .ToArray();
+
+            return View(performanceViewModel);
+        }
+
         allAssets = sorting switch // More compact vesion of switch case to attach the kind of sorting the user desires to see
         {
             "AddedDesc" => allAssets.OrderByDescending(s => s.Id), // Since ID is auto-incremented (in our case I manually added ids for most entities to make sure EF core could seed them properly based on how their relations work) we can use the ID as a form of "when was it added"
             "AlphabeticalAsc" => allAssets.OrderBy(s => s.CompanyName), // Alphabetic ascending
             "AlphabeticalDesc" => allAssets.OrderByDescending(s => s.CompanyName), // Alphabetic descending
-            // "PerformanceAsc" => allAssets.OrderBy()
-            // "PerformanceDesc" => allAssets.OrderByDescending()
             _ => allAssets.OrderBy(s => s.Id) // Default: Added(id) ascending
         };
+
+        // Materializes the query again and pulls out performance even when ordering by any other means
+        List<AssetsResponseModel> orderedAssets = await allAssets.ToListAsync();
+        Dictionary<int, decimal> standardPerformances = await investmentService.GetAssetsPerformanceAsync(
+            currentDay,
+            orderedAssets.Select(a => a.Id));
 
         IEnumerable<AssetsViewModel> assetsViewModel = await allAssets
             .Select(a => new AssetsViewModel
@@ -43,7 +76,8 @@ public class InvestmentController(
                 Ticker = a.Ticker,
                 CompanyName = a.CompanyName,
                 Sector = a.Sector,
-                LogoPath = a.LogoPath
+                LogoPath = a.LogoPath,
+                PerformancePercent = standardPerformances.GetValueOrDefault(a.Id, 0m)
             })
             .ToArrayAsync();
 
@@ -98,6 +132,7 @@ public class InvestmentController(
                 LogoPath = asset.LogoPath,
 
                 IsBullishVolume = await investmentService.IsBullishVolumeAsync(ticker, currentDay),
+                PerformancePercent = await investmentService.GetAssetPerformanceAsync(ticker, currentDay),
 
                 Events = events,
 
@@ -119,6 +154,7 @@ public class InvestmentController(
             LogoPath = asset.LogoPath,
 
             IsBullishVolume = await investmentService.IsBullishVolumeAsync(ticker, currentDay),
+            PerformancePercent = await investmentService.GetAssetPerformanceAsync(ticker, currentDay),
 
             IsInWatchlist = await investmentService.IsInWatchlistAsync(userId!, ticker),
 

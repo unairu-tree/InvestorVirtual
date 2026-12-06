@@ -99,9 +99,13 @@ public class InvestmentService(
     {
         // If we are on day 1, we return true because today's price is higher than 0 (since there was no day before the first day)
         if (currentDay <= 1)
+        {
             return true;
+        }
 
         // I could check the ticker here, but this method is called from the details controller where I already have 2 null checks so I can be almost certain that the ticker is given and is legitimate
+
+        ticker = ticker.Trim().ToUpperInvariant(); // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
 
         // Gets a list of the events up to the current day for the given stock ticker, ordered by Date
         List<Event> eventsUpToCurrentDay = await eventRepository
@@ -702,5 +706,139 @@ public class InvestmentService(
         }
 
         await portfolioRepository.SaveChangesAsync();
+    }
+
+    // Computes day-over-day percentage change up to currentDay for all assets or a specific subset of stock IDs
+    public async Task<Dictionary<int, decimal>> GetAssetsPerformanceAsync(int currentDay, IEnumerable<int>? stockIds = null)
+    {
+        // Initialize the dictionary
+        Dictionary<int, decimal> result = new();
+
+        // Guardrail to set performance to 0% on the first day since it has no past day to measure by
+        if (currentDay <= 1)
+        {
+            if (stockIds != null)
+            {
+                foreach (int id in stockIds.Distinct())
+                {
+                    result[id] = 0m;
+                }
+            }
+
+            return result;
+        }
+
+        // Creates a list of the submitted ids inside the method args
+        List<int>? targetIds = stockIds?
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        // Guardrail in case there are submitted stock IDs but they failed to be inserted into the list
+        if (stockIds != null && targetIds!.Count == 0)
+        {
+            return result;
+        }
+
+        // Builds a query of the events with prices included for the calculations later
+        IQueryable<Event> eventsQuery = eventRepository
+            .AllAsNoTracking()
+            .Include(e => e.Price);
+
+        // If there are target IDs fills the event query with events that correspond to the given stock IDs
+        if (targetIds != null)
+        {
+            eventsQuery = eventsQuery.Where(e => targetIds.Contains(e.StockId));
+        }
+
+        // Materializes the events into a list
+        List<Event> events = await eventsQuery.ToListAsync();
+
+        // Creates a dictionary that will organize the events by their respective stock ID relations
+        Dictionary<int, List<Event>> eventsByStock = new();
+        foreach (Event ev in events)
+        {
+            // If there is no entry yet - creates one
+            if (!eventsByStock.TryGetValue(ev.StockId, out List<Event>? stockEvents))
+            {
+                stockEvents = new List<Event>();
+                eventsByStock[ev.StockId] = stockEvents;
+            }
+
+            // Adds to entry
+            stockEvents.Add(ev);
+        }
+
+        foreach ((int stockId, List<Event> stockEvents) in eventsByStock)
+        {
+            // Orders the events chronologically for each stock and takes as much of them as the current day's number
+            List<Event> orderedEvents = stockEvents
+                .OrderBy(e => e.Date)
+                .ThenBy(e => e.Id)
+                .Take(currentDay)
+                .ToList();
+
+            // Even though the day was checked higher in the code, in case there are stocks with less events than others (a single event) but the day is higher, said stock should have its performance set to 0%
+            if (orderedEvents.Count < 2)
+            {
+                result[stockId] = 0m;
+                continue;
+            }
+
+            // Pulls the current and previous prices
+            decimal previousPrice = orderedEvents[^2].Price?.PriceValue ?? 0m;
+            decimal currentPrice = orderedEvents[^1].Price?.PriceValue ?? 0m;
+
+            // Guardrail for a faulty price on the past day
+            if (previousPrice <= 0m)
+            {
+                result[stockId] = 0m;
+                continue;
+            }
+
+            // Calculates the performance into a percentage
+            result[stockId] = ((currentPrice - previousPrice) / previousPrice) * 100m;
+        }
+
+        // If there was a requested stock, but it had no events it gets added to the final list, but with 0% performance
+        if (targetIds != null)
+        {
+            foreach (int id in targetIds)
+            {
+                result.TryAdd(id, 0m);
+            }
+        }
+
+        return result;
+    }
+
+    // Convenience wrapper to get day-over-day percentage performance for a single ticker
+    public async Task<decimal> GetAssetPerformanceAsync(string ticker, int currentDay)
+    {
+        // Guardrail against empty tickers and days below 1, which both shouldn't be possible unless there has been tampering
+        // Also returns 0 performance early for any stock on day 1 (since no previous day exists to compare to)
+        if (string.IsNullOrWhiteSpace(ticker) || currentDay <= 1)
+        {
+            return 0m;
+        }
+        
+        string normalizedTicker = ticker.Trim().ToUpperInvariant();  // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
+
+        // Gets the stock ID based on the provided ticker
+        int? stockId = await stockRepository
+            .AllAsNoTracking()
+            .Where(s => s.Ticker == normalizedTicker)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync();
+
+        // Another guardrail agains a null stock for that ticker (potentially catching a correct ticker, but a soft-deleted stock)
+        if (stockId == null)
+        {
+            return 0m;
+        }
+
+        // Pulls a singular performance check for target stock
+        Dictionary<int, decimal> map = await GetAssetsPerformanceAsync(currentDay, [stockId.Value]);
+        return map.GetValueOrDefault(stockId.Value, 0m);
     }
 }

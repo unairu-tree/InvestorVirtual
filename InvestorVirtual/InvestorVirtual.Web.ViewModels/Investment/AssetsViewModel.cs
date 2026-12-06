@@ -9,4 +9,6 @@ public class AssetsViewModel
     public string Sector { get; set; } = null!;
 
     public string LogoPath { get; set; } = null!;
+
+    public decimal PerformancePercent { get; set; }
 }

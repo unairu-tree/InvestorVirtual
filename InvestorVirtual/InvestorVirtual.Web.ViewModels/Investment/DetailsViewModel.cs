@@ -20,6 +20,8 @@ public class DetailsViewModel
     // Price details
     public bool IsBullishVolume { get; set; }
 
+    public decimal PerformancePercent { get; set; }
+
     // Day simulation details
     public int CurrentDay { get; set; }
 

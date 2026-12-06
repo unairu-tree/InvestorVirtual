@@ -56,4 +56,8 @@ public interface IInvestmentService
 
     // A method to restart the simulation - for the portfolio it sets balance back to default and clears all transactions, but keeps the watchlist
     Task ResetSimulationAsync(string portfolioGuidOrUserId);
+
+    Task<Dictionary<int, decimal>> GetAssetsPerformanceAsync(int currentDay, IEnumerable<int>? stockIds = null);
+
+    Task<decimal> GetAssetPerformanceAsync(string ticker, int currentDay);
 }
