@@ -14,8 +14,11 @@
 - [Technologies Used](#technologies-used)
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
+- [Architecture & Layers](#architecture--layers)
 - [Project Structure](#project-structure)
+- [Design Decisions](#design-decisions)
 - [Features](#features)
+- [Services, Validations, Seeding & Test Coverage](#services-validations-seeding--test-coverage)
 - [Usage](#usage)
 - [Database Setup](#database-setup)
 - [Configuration](#configuration)
@@ -26,8 +29,7 @@
 
 ## 📖 About the Project
 
-This is a learning based web application built around the concept of stock market investment. It is designed to help users understand the basics of investing in stocks, learn new terms used in the finance industry, and practice making investment decisions.
-It demonstrates core concepts like MVC architecture, Entity Framework Core, and RESTful API design.
+`InvestorVirtual` is a learning-oriented web application centered around stock market investment concepts. It helps users explore stocks, inspect market events and price history, practice buying and selling with virtual currency, and learn financial terminology through a layered ASP.NET Core MVC architecture backed by Entity Framework Core.
 
 ---
 
@@ -44,11 +46,12 @@ It demonstrates core concepts like MVC architecture, Entity Framework Core, and 
 | Visual Studio               | 2026     | IDE                                                           |
 | Git (integrated in VS)      | -        | Version control                                               |
 | GitHub                      | -        | Repository hosting                                            |
-| C#                          | 10.0     | Programming language                                          |
+| C#                          | 14.0     | Programming language                                          |
 | JavaScript                  | -        | Client-side scripting                                         |
 | HTML                        | -        | Markup language                                               |
 | CSS                         | -        | Styling language                                              |
 | Gemini AI                   | Gemini 3 | For CSS, JS, HTML, Data seeding, Company description summary. |
+| Copilot                     | -        | For inline suggestions and unit tests                         |
 | Yahoo Finance               | -        | For stock data and company information                        |
 | Grammarly Character Counter | -        | For checking character count in text                          |
 | CorelDraw                   | X7       | For company logo svg creation                                 |
@@ -108,33 +111,101 @@ Alternatively, you can use Ctrl + F5 to run without debugging.
 
 ---
 
+## 🏗️ Architecture & Layers
+
+'InvestorVirtual' is organized into distinct layers using ASP.NET Core's built-in dependency injection container:
+
+### Presentation Layer (InvestorVirtual Web App):
+- Contains MVC controllers, Razor views and partial views (such as reusable confirmation modals and custom status-code error pages), view models, ASP.NET Identity integration, and MVC Areas (including administration). Controllers delegate business logic to service interfaces.
+
+### Service & DTO Layer (InvestorVirtual.Services.Core & InvestorVirtual.Services.Core.Data):
+- Encapsulates business rules across InvestmentService, AdministratorService, LearningService, HomeService, and TermCategoryService, using request/response DTOs and repository contracts.
+
+### Data Layer (InvestorVirtual.Data & InvestorVirtual.Data.Models):
+- Manages EF Core entity models, ApplicationDbContext, repository implementations, seeding configurations, and migrations against SQL Server / LocalDB.
+
+### Shared / Cross-Cutting Layer (InvestorVirtual.GCommon):
+- Holds shared simulation and pagination constants, enum display extensions, and common validation helpers.
+
+### Testing Layer (InvestorVirtual.Services.Tests & InvestorVirtual.Controllers.Tests):
+- Tests service and controller behavior in isolation using NUnit, Moq, and queryable test helpers.
+
+---
+
 ## 📁 Project Structure
 
 ```
 InvestorVirtual/
 │
-├── wwwroot/                      # Static files (CSS, JS, images)
-├── Areas/                        # Identity
-├── Controllers/                  # MVC Controllers
-├── ViewModels/                   # ViewModels
-├── Views/                        # Razor Views (.cshtml)
-├── appsettings.json              # App configuration
-├── Program.cs                    # App entry point and middleware setup
-├── InvestorVirtual.Common/    
-|   ├── Extensions/               # Extension methods
-|   ├── ApplicationConstants.cs   # Application-wide constants
-|   └── EntityValidation.cs       # Entity validation attributes
-├── InvestorVirtual.Core       
-|   ├── Contracts/                # Interfaces for services and repositories
-|   ├── Models/                   # DTO models
-|   └── Services/                 # Business logic services
-└── InvestorVirtual.Data       
-    ├── Common/                   # Repository base classes and interfaces
-    ├── Configuration/            # Data model seeding configuration
-    ├── Migrations/               # EF Core migrations
-    ├── Models/                   # Database models
-    └── ApplicationDbContext.cs   # EF Core DbContext
+├── 📂 Data
+|   ├── Data
+|   |   ├── Configuration/          # Data model seeding configuration
+|   |   ├── Migrations/             # EF Core migrations
+|   |   ├── Repository/             # EF Core repositories
+|   |   └── ApplicationDbContext.cs # EF Core DbContext
+|   ├── Data.Common
+|   |   └── Models/                 # Common entity models
+|   └── Data.Models
+|   |   ├── Enums/                  # Enums for entity models
+|   |   ├── Analysis.cs             # Entity model
+|   |   ├── Event.cs                # Entity model
+|   |   ├── LearningTerm.cs         # Entity model
+|   |   ├── News.cs                 # Entity model
+|   |   ├── Portfolio.cs            # Entity model
+|   |   ├── PortfolioStock.cs       # Entity model
+|   |   ├── Price.cs                # Entity model
+|   |   ├── Stock.cs                # Entity model
+|   |   └── Transaction.cs          # Entity model
+├── 📂 Services
+|   ├── AutoMapping
+|   ├── Common
+|   ├── Core
+|   |   ├── Contracts/              # Interfaces for services
+|   |   ├── AdministatorService.cs  # Business logic service
+|   |   ├── HomeService.cs          # Business logic service
+|   |   ├── InvestmentService.cs    # Business logic service
+|   |   ├── LearningService.cs      # Business logic service
+|   |   └── TermCategoryService.cs  # Business logic service
+|   └── Core.Data                   
+|   |   ├── Administrator/          # DTO models
+|   |   ├── Investment/             # DTO models
+|   |   └── Learning/               # DTO models
+├── 📂 Tests                        
+├── 📂 Web                          
+|   ├── Web                         
+|   |   ├── wwwroot/                # Static files (CSS, JS, images)
+|   |   ├── Areas/                  # Identity
+|   |   ├── Controllers/            # MVC Controllers
+|   |   ├── ViewModels/             # ViewModels
+|   |   ├── Views/                  # Razor Views (.cshtml)
+|   |   ├── appsettings.json        # App configuration
+|   |   ├── Program.cs              # App setup and starting
+|   ├── Web.Infrastructure          
+|   └── Web.ViewModels              
+└── GCommon                         
+    ├── Extensions/                 # Extension methods
+    ├── ApplicationConstants.cs     # Application-wide constants
+    └── EntityValidation.cs         # Entity validation attributes
 ```
+
+---
+
+## 🧠 Design Decisions
+
+### Per-User Simulation State (Portfolio.Day):
+- Simulation day progress is stored per user portfolio rather than in a shared global table so each user's day advancement, market event progression, transactions, and resets remain isolated.
+
+### Immediate Session & Role Enforcement via IMemoryCache:
+- User deletions (DeletedUser_<userId>) and role reassignments (ReassignedUser_<userId>) are recorded in IMemoryCache with a 30-minute expiration and checked during cookie validation so deleted users are signed out and role updates apply without manual relogin.
+
+### Soft-Delete & Recovery:
+- Stocks (along with related events) and learning terms support soft-deletion and recovery so items can be delisted/archived or restored cleanly.
+
+### Atomic Trade Execution:
+- Buy and sell operations run inside database transactions with balance/share checks and rollback handling if an error occurs.
+
+### Reusable UI & Custom Error Pages:
+- Shared UI components (such as the reusable two-step delete confirmation modal) reduce duplication across admin views, while a dedicated error handler maps HTTP status codes (400, 401, 403, 404, 500) to custom views with NoStore response caching.
 
 ---
 
@@ -147,17 +218,42 @@ InvestorVirtual/
 - [x] Responsive UI with Bootstrap
 - [x] Theme changing, including pallets and light/dark mode
 - [x] Interactive investing with virtual currency
-- [x] Day cycle simulation for stock market (using background services)
-- [ ] Role specific actions and management (ASP.NET Identity and Areas)
+- [x] Day cycle simulation for stock market
+- [x] Role specific actions and management (ASP.NET Identity and Areas)
 - [ ] Charts for visualizing stock data (using Chart.js or similar)
 - [ ] Interactive single page quiz to help users find which kind of investor they are (using Blazor)
 - [ ] Error reporting in 'Learning' with instantanious feedback on admin dashboard (using SignalR)
 
 ---
 
-## 💻 Usage
+## ⚙️ Services, Validations, Seeding & Test Coverage
 
-Describe how to use the main features of the app after launching it. Add screenshots if possible.
+### Core Services
+**InvestmentService:**
+- Manages asset lookups/filtering, day-scoped market events and bullish/bearish checks, watchlists, portfolio creation and valuation metrics, atomic buy/sell trades, and per-portfolio simulation day status, advance, and reset.
+
+**AdministratorService:**
+- Provides platform analytics, user/role listings and role assignment (with self-demotion/self-deletion guards), cache-backed session/role invalidation, and asset listing, delisting, recovery, and permanent deletion.
+
+**LearningService & TermCategoryService:**
+- Handle paginated learning term queries, duplicate/edit checks, soft-delete recovery on re-creation, and category dropdown projections.
+
+**HomeService:**
+- Provides showcased assets for the home page.
+
+### Validation, Seeding & Testing
+**Validation & Security:**
+- Combines model/form validation, service guard checks, database constraints, Razor HTML encoding, anti-forgery tokens, and parameterized EF Core queries.
+
+**Seeding:**
+- Reference and sample data (assets, events/prices, learning terms, and configurations) are seeded through EF Core configurations and migrations (dotnet ef database update).
+
+**Unit Tests & Coverage:**
+- Service and controller tests are written with NUnit and Moq across InvestorVirtual.Services.Tests and InvestorVirtual.Controllers.Tests, reaching roughly 84–92% line coverage and 87–100% block coverage across core service assemblies (exceeding the 65% service logic requirement).
+
+---
+
+## 💻 Usage
 
 ```
 1. Navigate to /Register to create an account.
