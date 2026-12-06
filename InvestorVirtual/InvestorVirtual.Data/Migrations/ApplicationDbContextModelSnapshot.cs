@@ -2991,6 +2991,37 @@ namespace InvestorVirtual.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("InvestorVirtual.Data.Models.PortfolioHoldingsHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int")
+                        .HasComment("Maps the current ID entry to the current day");
+
+                    b.Property<decimal>("HoldingsValue")
+                        .HasColumnType("DECIMAL(18, 2)")
+                        .HasComment("Holds the final holding for that day. Will be accessed to be edited and to fuel the chart visualization");
+
+                    b.Property<string>("PortfolioGuid")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)")
+                        .HasComment("The GUID of the portfolio to which this stock belongs.");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PortfolioGuid");
+
+                    b.ToTable("PortfolioHoldingsHistories", t =>
+                        {
+                            t.HasComment("This is a child/helper entity model that will link to each portfolio and hold their holdings history. Specifically made to cure the bane of not being able to display the portfolio chart properly");
+                        });
+                });
+
             modelBuilder.Entity("InvestorVirtual.Data.Models.PortfolioStock", b =>
                 {
                     b.Property<string>("PortfolioGuid")
@@ -4295,6 +4326,17 @@ namespace InvestorVirtual.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("InvestorVirtual.Data.Models.PortfolioHoldingsHistory", b =>
+                {
+                    b.HasOne("InvestorVirtual.Data.Models.Portfolio", "Portfolio")
+                        .WithMany("HoldingsHistory")
+                        .HasForeignKey("PortfolioGuid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Portfolio");
+                });
+
             modelBuilder.Entity("InvestorVirtual.Data.Models.PortfolioStock", b =>
                 {
                     b.HasOne("InvestorVirtual.Data.Models.Portfolio", "Portfolio")
@@ -4409,6 +4451,8 @@ namespace InvestorVirtual.Data.Migrations
 
             modelBuilder.Entity("InvestorVirtual.Data.Models.Portfolio", b =>
                 {
+                    b.Navigation("HoldingsHistory");
+
                     b.Navigation("PortfolioStocks");
 
                     b.Navigation("Transactions");

@@ -1,4 +1,5 @@
-﻿@model DetailsViewModel
+﻿@using System.Globalization
+@model DetailsViewModel
 
 @{
     ViewData["Title"] = $"{Model.CompanyName} Details";
@@ -11,14 +12,57 @@
 
     string sign = Model.PerformancePercent > 0m ? "+" : string.Empty;
 
-    var latestEvent = Model.Events.LastOrDefault();
+    var orderedEvents = (Model.Events ?? Enumerable.Empty<EventResponseModel>())
+        .OrderBy(ev => ev.Date)
+        .ToList();
+
+    var latestEvent = orderedEvents.LastOrDefault();
+
+    var pricedEvents = orderedEvents
+        .Where(ev => ev?.Price != null)
+        .ToList();
+
+    const double plotLeft = 16.0;
+    const double plotRight = 384.0;
+    const double plotTop = 18.0;
+    const double plotBottom = 142.0;
+
+    var points = new List<(string Label, decimal Price, double X, double Y)>();
+
+    if (pricedEvents.Count > 0)
+    {
+        decimal minPrice = pricedEvents.Min(ev => (decimal)ev.Price.PriceValue);
+        decimal maxPrice = pricedEvents.Max(ev => (decimal)ev.Price.PriceValue);
+        decimal range = maxPrice - minPrice;
+
+        for (int i = 0; i < pricedEvents.Count; i++)
+        {
+            decimal price = (decimal)pricedEvents[i].Price.PriceValue;
+            string label = ((DateTime)pricedEvents[i].Date).ToString(DateFormat);
+
+            double x = pricedEvents.Count == 1
+                ? (plotLeft + plotRight) / 2.0
+                : plotLeft + (i / (double)(pricedEvents.Count - 1)) * (plotRight - plotLeft);
+
+            double normalizedY = range == 0m
+                ? 0.5
+                : (double)((price - minPrice) / range);
+
+            double y = plotBottom - normalizedY * (plotBottom - plotTop);
+
+            points.Add((label, price, x, y));
+        }
+    }
+
+    string polylinePoints = string.Join(" ", points.Select(p =>
+        $"{p.X.ToString("0.##", CultureInfo.InvariantCulture)},{p.Y.ToString("0.##", CultureInfo.InvariantCulture)}"));
 }
 
 <div class="container py-4 default-cursor-container">
     <!-- Back to Market Button -->
     <div class="mb-4">
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            &larr; Back to Market
+            ← Back to Market
         </a>
     </div>
 
@@ -26,20 +70,89 @@
     <div class="card terminal-card border p-4 rounded-4 shadow-sm mb-4">
         <div class="row g-4 align-items-stretch">
 
-            <!-- Left Side: Clean Chart Area (No Outer Border Box) -->
+            <!-- Left Side: Historical Price Chart -->
             <div class="col-lg-6 d-flex">
-                <div class="w-100 p-3 rounded-3 bg-black bg-opacity-25 d-flex flex-column justify-content-center align-items-center position-relative" style="min-height: 280px;">
-                    <!-- Interactive SVG Curve Matching Theme Accent -->
-                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center">
-                        <svg class="w-100 h-100" style="max-height: 200px;" viewBox="0 0 300 100" preserveAspectRatio="none">
-                            <path d="M 0 80 Q 50 10, 100 70 T 200 40 T 300 15"
-                                  fill="none"
-                                  stroke="var(--terminal-accent, #10b981)"
-                                  stroke-width="3"
-                                  stroke-linecap="round" />
-                        </svg>
-                        <span class="small mt-2" style="color: var(--terminal-text); opacity: 0.5;">Historical Price Chart</span>
-                    </div>
+                <div class="w-100 p-3 rounded-3 bg-black bg-opacity-25 d-flex flex-column justify-content-between position-relative"
+                     style="min-height: 280px;">
+                    @if (points.Count > 0)
+                    {
+                        var yMid1 = (plotTop + (plotBottom - plotTop) / 3.0).ToString("0.##", CultureInfo.InvariantCulture);
+                        var yMid2 = (plotTop + (2.0 * (plotBottom - plotTop)) / 3.0).ToString("0.##", CultureInfo.InvariantCulture);
+                        var yTopStr = plotTop.ToString("0.##", CultureInfo.InvariantCulture);
+                        var yBotStr = plotBottom.ToString("0.##", CultureInfo.InvariantCulture);
+                        var xLeftStr = plotLeft.ToString("0.##", CultureInfo.InvariantCulture);
+                        var xRightStr = plotRight.ToString("0.##", CultureInfo.InvariantCulture);
+
+                        <div class="w-100 h-100 position-relative d-flex align-items-center justify-content-center">
+                            <svg id="stockPriceSvg"
+                                 class="w-100 h-100"
+                                 style="max-height: 245px; overflow: visible;"
+                                 viewBox="0 0 400 160"
+                                 role="img"
+                                 aria-label="@Model.CompanyName historical price chart">
+                                <line x1="@xLeftStr" y1="@yTopStr" x2="@xRightStr" y2="@yTopStr" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yMid1" x2="@xRightStr" y2="@yMid1" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yMid2" x2="@xRightStr" y2="@yMid2" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yBotStr" x2="@xRightStr" y2="@yBotStr" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="4 4" />
+
+                                @if (points.Count > 1)
+                                {
+                                    <polyline fill="none"
+                                              stroke="var(--terminal-accent, #10b981)"
+                                              stroke-width="2.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round"
+                                              points="@polylinePoints" />
+                                }
+
+                                @foreach (var pt in points)
+                                {
+                                    var cx = pt.X.ToString("0.##", CultureInfo.InvariantCulture);
+                                    var cy = pt.Y.ToString("0.##", CultureInfo.InvariantCulture);
+                                    var baseR = points.Count == 1 ? "4.5" : "3.2";
+
+                                    <g class="price-point-group"
+                                       tabindex="0"
+                                       role="button"
+                                       aria-label="@pt.Label: €@pt.Price.ToString("0.00")"
+                                       data-label="@pt.Label"
+                                       data-price="@pt.Price.ToString("0.00")"
+                                       data-cx="@cx"
+                                       data-cy="@cy"
+                                       data-base-r="@baseR"
+                                       style="cursor: pointer; outline: none;">
+                                        <circle class="price-point-halo"
+                                                cx="@cx"
+                                                cy="@cy"
+                                                r="@baseR"
+                                                fill="var(--terminal-accent, #10b981)"
+                                                opacity="0"
+                                                style="pointer-events: none;" />
+                                        <circle class="price-point-dot"
+                                                cx="@cx"
+                                                cy="@cy"
+                                                r="@baseR"
+                                                fill="var(--terminal-accent, #10b981)"
+                                                style="transition: r 160ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;" />
+                                        <circle cx="@cx"
+                                                cy="@cy"
+                                                r="11"
+                                                fill="transparent" />
+                                    </g>
+                                }
+                            </svg>
+
+                            <div id="stockPriceTooltip"
+                                 class="position-absolute top-0 start-0 px-2 py-1 rounded small shadow d-none"
+                                 style="background: rgba(15, 18, 22, 0.92); color: #fff; border: 1px solid var(--terminal-border); pointer-events: none; z-index: 5; white-space: nowrap; transition: opacity 120ms ease;"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="m-auto text-center small" style="color: var(--terminal-text); opacity: 0.6;">
+                            No historical price points available yet.
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -147,7 +260,7 @@
                 @if (Model.Events != null && Model.Events.Any())
                 {
                     <div class="d-flex flex-column gap-3">
-                        @foreach (var ev in Model.Events)
+                        @foreach (var ev in orderedEvents)
                         {
                             <button type="button"
                                     class="list-group-item list-group-item-action bg-transparent px-3 py-3 rounded-3 border text-start news-event-card"
@@ -250,6 +363,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/svg-dot-chart.js" asp-append-version="true"></script>
     <script src="~/js/investment-details/news-modal.js" asp-append-version="true"></script>
     <script src="~/js/investment-details/trade-modal.js" asp-append-version="true"></script>
     <script src="~/js/investment-details/watchlist-toggle.js" asp-append-version="true"></script>

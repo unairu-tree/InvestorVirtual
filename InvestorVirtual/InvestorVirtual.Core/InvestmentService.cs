@@ -17,7 +17,8 @@ public class InvestmentService(
     IEventRepository eventRepository,
     IPortfolioStockRepository portfolioStockRepository,
     IPortfolioRepository portfolioRepository,
-    ITransactionRepository transactionRepository
+    ITransactionRepository transactionRepository,
+    IPortfolioHoldingsHistoryRepository portfolioHoldingsHistoryRepository
     ) : IInvestmentService
 {
     // Fetching all assets with optional search and sector filters
@@ -677,9 +678,15 @@ public class InvestmentService(
             return; // Defensive safety check
         }
 
-        // Resets the starting balance
+        List<PortfolioHoldingsHistory> portfolioHoldingsHistory = await portfolioHoldingsHistoryRepository
+            .All()
+            .Where(phh => phh.PortfolioGuid == portfolioGuidOrUserId)
+            .ToListAsync();
+
+        // Resets the starting balance, the starting day, and holding history
         currentPortfolio.Balance = StartingBalance;
         currentPortfolio.Day = StartingDay;
+        portfolioHoldingsHistoryRepository.RemoveRange(portfolioHoldingsHistory);
 
         // Gets the list of portfolio stocks mapping table to remove
         IEnumerable<PortfolioStock> portfolioStocksToRemove = await portfolioStockRepository
@@ -821,7 +828,7 @@ public class InvestmentService(
         {
             return 0m;
         }
-        
+
         string normalizedTicker = ticker.Trim().ToUpperInvariant();  // Normalizing the ticker to ensure it is in uppercase and has no leading/trailing whitespace
 
         // Gets the stock ID based on the provided ticker
@@ -840,5 +847,49 @@ public class InvestmentService(
         // Pulls a singular performance check for target stock
         Dictionary<int, decimal> map = await GetAssetsPerformanceAsync(currentDay, [stockId.Value]);
         return map.GetValueOrDefault(stockId.Value, 0m);
+    }
+
+    // Ensures a holdings history entry exists for the current day, updates its value, and returns ordered history up to that day
+    public async Task<IEnumerable<PortfolioHoldingsHistoryResponseModel>> GetOrUpdateHoldingsHistoryAsync(string portfolioGuid, int currentDay, decimal currentHoldingsValue)
+    {
+        if (string.IsNullOrWhiteSpace(portfolioGuid) || currentDay <= 0 || currentDay > 10)
+        {
+            return Enumerable.Empty<PortfolioHoldingsHistoryResponseModel>();
+        }
+
+        PortfolioHoldingsHistory? existingEntry = await portfolioHoldingsHistoryRepository
+            .All()
+            .FirstOrDefaultAsync(phh => phh.PortfolioGuid == portfolioGuid && phh.Day == currentDay);
+
+        if (existingEntry == null)
+        {
+            existingEntry = new PortfolioHoldingsHistory
+            {
+                PortfolioGuid = portfolioGuid,
+                Day = currentDay,
+                HoldingsValue = currentHoldingsValue
+            };
+
+            await portfolioHoldingsHistoryRepository.AddAsync(existingEntry);
+        }
+        else
+        {
+            existingEntry.HoldingsValue = currentHoldingsValue;
+            portfolioHoldingsHistoryRepository.Update(existingEntry);
+        }
+
+        await portfolioHoldingsHistoryRepository.SaveChangesAsync();
+
+        return await portfolioHoldingsHistoryRepository
+            .AllAsNoTracking()
+            .Where(phh => phh.PortfolioGuid == portfolioGuid && phh.Day <= currentDay)
+            .OrderBy(phh => phh.Day)
+            .Select(phh => new PortfolioHoldingsHistoryResponseModel
+            {
+                PortfolioGuid = phh.PortfolioGuid,
+                Day = phh.Day,
+                HoldingsValue = phh.HoldingsValue
+            })
+            .ToListAsync();
     }
 }

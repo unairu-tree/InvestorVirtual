@@ -23,6 +23,8 @@ public class InvestmentControllerTest
         List<AssetsResponseModel> assets = [Asset(2, "BBB", "Beta"), Asset(1, "AAA", "Alpha")];
         service.Setup(x => x.GetAllAssets("search", "sector")).Returns(assets.BuildMockQuery());
         service.Setup(x => x.GetSimulationStatusAsync("user")).ReturnsAsync(2);
+        service.Setup(x => x.GetAssetsPerformanceAsync(2, It.IsAny<IEnumerable<int>>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [1] = 4.5m, [2] = -2m });
         InvestmentController controller = new(service.Object, NullLogger<InvestmentController>.Instance);
         ControllerTestHelpers.SetUser(controller, null);
         Assert.That(await controller.Index("search", "sector", null), Is.TypeOf<UnauthorizedResult>());
@@ -35,7 +37,10 @@ public class InvestmentControllerTest
         Assert.That(models.Select(x => x.Ticker), Is.EqualTo(new[] { "AAA", "BBB" }));
         Assert.That(models[0].CompanyName, Is.EqualTo("Alpha"));
         Assert.That(models[0].Sector, Is.EqualTo("Technology"));
+        Assert.That(models[0].PerformancePercent, Is.EqualTo(4.5m));
+        Assert.That(models[1].PerformancePercent, Is.EqualTo(-2m));
         service.Verify(x => x.GetAllAssets("search", "sector"), Times.Once);
+        service.Verify(x => x.GetAssetsPerformanceAsync(2, It.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 1, 2 }))), Times.Once);
     }
 
     [TestCase("AddedDesc", new[] { "BBB", "AAA" })]
@@ -49,6 +54,8 @@ public class InvestmentControllerTest
             Asset(2, "BBB", "Beta"), Asset(1, "AAA", "Alpha")
         }.BuildMockQuery());
         service.Setup(x => x.GetSimulationStatusAsync("user")).ReturnsAsync(1);
+        service.Setup(x => x.GetAssetsPerformanceAsync(1, It.IsAny<IEnumerable<int>>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [1] = 0m, [2] = 0m });
         InvestmentController controller = new(service.Object, NullLogger<InvestmentController>.Instance);
         ControllerTestHelpers.SetUser(controller, "user");
 
@@ -84,6 +91,7 @@ public class InvestmentControllerTest
         service.Setup(x => x.GetSimulationStatusAsync("user")).ReturnsAsync(0);
         service.Setup(x => x.GetAllEventsAsync(1, 1)).ReturnsAsync(events);
         service.Setup(x => x.IsBullishVolumeAsync("ABC", 1)).ReturnsAsync(true);
+        service.Setup(x => x.GetAssetPerformanceAsync("ABC", 1)).ReturnsAsync(12.5m);
         service.Setup(x => x.PortfolioExistsAsync("user")).ReturnsAsync(false);
         InvestmentController controller = new(service.Object, NullLogger<InvestmentController>.Instance);
         ControllerTestHelpers.SetUser(controller, "user");
@@ -93,6 +101,7 @@ public class InvestmentControllerTest
         Assert.That(noPortfolioModel.Ticker, Is.EqualTo("ABC"));
         Assert.That(noPortfolioModel.Events, Is.SameAs(events));
         Assert.That(noPortfolioModel.IsBullishVolume, Is.True);
+        Assert.That(noPortfolioModel.PerformancePercent, Is.EqualTo(12.5m));
         Assert.That(noPortfolioModel.CurrentDay, Is.EqualTo(0));
         Assert.That(noPortfolioModel.PortfolioExists, Is.False);
         service.Verify(x => x.GetHoldingsAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
@@ -106,6 +115,32 @@ public class InvestmentControllerTest
         Assert.That(portfolioModel.AvailableCash, Is.EqualTo(42m));
         Assert.That(portfolioModel.OwnedShares, Is.EqualTo(2m));
         Assert.That(portfolioModel.IsInWatchlist, Is.True);
+        Assert.That(portfolioModel.PerformancePercent, Is.EqualTo(12.5m));
+        service.Verify(x => x.GetAssetPerformanceAsync("ABC", 1), Times.Exactly(2));
+    }
+
+    [Test]
+    public async Task Index_PerformanceSortsAreStableAndDefaultMissingValuesToZero()
+    {
+        Mock<IInvestmentService> service = new();
+        service.Setup(x => x.GetAllAssets(null, null)).Returns(new List<AssetsResponseModel>
+        {
+            Asset(3, "CCC", "Gamma"), Asset(2, "BBB", "Beta"), Asset(1, "AAA", "Alpha")
+        }.BuildMockQuery());
+        service.Setup(x => x.GetSimulationStatusAsync("user")).ReturnsAsync(4);
+        service.Setup(x => x.GetAssetsPerformanceAsync(4, It.IsAny<IEnumerable<int>>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [3] = 5m, [1] = 5m });
+        InvestmentController controller = new(service.Object, NullLogger<InvestmentController>.Instance);
+        ControllerTestHelpers.SetUser(controller, "user");
+
+        ViewResult ascending = (ViewResult)await controller.Index(null, null, "PerformanceAsc");
+        AssetsViewModel[] ascModels = ((IEnumerable<AssetsViewModel>)ascending.Model!).ToArray();
+        Assert.That(ascModels.Select(x => x.Ticker), Is.EqualTo(new[] { "BBB", "AAA", "CCC" }));
+        Assert.That(ascModels.Select(x => x.PerformancePercent), Is.EqualTo(new[] { 0m, 5m, 5m }));
+
+        ViewResult descending = (ViewResult)await controller.Index(null, null, "PerformanceDesc");
+        Assert.That(((IEnumerable<AssetsViewModel>)descending.Model!).Select(x => x.Ticker), Is.EqualTo(new[] { "AAA", "CCC", "BBB" }));
+        service.Verify(x => x.GetAssetsPerformanceAsync(4, It.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 1, 2, 3 }))), Times.Exactly(2));
     }
 
     [Test]
@@ -130,6 +165,11 @@ public class InvestmentControllerTest
         service.Setup(x => x.GetPortfolioAsync("p1")).ReturnsAsync(portfolio);
         service.Setup(x => x.GetSimulationStatusAsync("p1")).ReturnsAsync(3);
         service.Setup(x => x.CalculatePortfolioMetricsAsync(portfolio, 3)).ReturnsAsync(new PortfolioMetricsResponseModel { HoldingsValue = 15m, TotalPortfolioValue = 35m });
+        PortfolioHoldingsHistoryResponseModel[] history = [
+            new() { PortfolioGuid = "p1", Day = 1, HoldingsValue = 10m },
+            new() { PortfolioGuid = "p1", Day = 3, HoldingsValue = 15m }
+        ];
+        service.Setup(x => x.GetOrUpdateHoldingsHistoryAsync("p1", 3, 15m)).ReturnsAsync(history);
         ViewResult result = (ViewResult)await controller.Portfolio();
         PortfolioViewModel model = (PortfolioViewModel)result.Model!;
         Assert.That(model.Day, Is.EqualTo(3));
@@ -138,6 +178,9 @@ public class InvestmentControllerTest
         Assert.That(model.TotalPortfolioValue, Is.EqualTo(35m));
         Assert.That(model.PortfolioStocks.Single().Ticker, Is.EqualTo("ABC"));
         Assert.That(model.Transactions.Single().TotalValue, Is.EqualTo(10m));
+        Assert.That(model.HoldingsHistory.Select(x => x.Day), Is.EqualTo(new[] { 1, 3 }));
+        Assert.That(model.HoldingsHistory.Last().HoldingsValue, Is.EqualTo(15m));
+        service.Verify(x => x.GetOrUpdateHoldingsHistoryAsync("p1", 3, 15m), Times.Once);
     }
 
     [Test]

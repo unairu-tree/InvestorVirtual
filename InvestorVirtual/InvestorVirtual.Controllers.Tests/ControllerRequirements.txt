@@ -136,6 +136,21 @@ INVWEB-014 If ResetSimulation throws, the controller shall log the exception
 INVWEB-015 The controller shall require an authenticated user through its
             base controller. AdvanceDay and ResetSimulation shall accept no
             client-supplied user or portfolio identifier.
+INVWEB-016 Index shall request performance values for the filtered asset IDs
+            using the user's current simulation day and include each value in
+            its AssetsViewModel; a missing dictionary entry shall display as
+            zero percent.
+INVWEB-017 Index shall sort by performance ascending or descending for
+            "PerformanceAsc" and "PerformanceDesc" respectively, breaking
+            equal-performance ties by asset ID ascending. For the other sort
+            modes, it shall preserve the selected asset ordering while still
+            attaching performance values.
+INVWEB-018 Details shall request the selected ticker's performance for the
+            effective simulation day and include it as PerformancePercent
+            whether or not a portfolio exists.
+INVWEB-019 Portfolio shall request holdings history using the portfolio GUID,
+            current simulation day, and calculated holdings value, then attach
+            the returned history sequence to PortfolioViewModel.HoldingsHistory.
 
 6. LearningControllerTests
 

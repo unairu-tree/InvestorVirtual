@@ -57,7 +57,12 @@ public interface IInvestmentService
     // A method to restart the simulation - for the portfolio it sets balance back to default and clears all transactions, but keeps the watchlist
     Task ResetSimulationAsync(string portfolioGuidOrUserId);
 
+    // A method to get performance values across days for all or selected stocks up to the current day
     Task<Dictionary<int, decimal>> GetAssetsPerformanceAsync(int currentDay, IEnumerable<int>? stockIds = null);
 
+    // A method to get the performance value for a single stock on the current day
     Task<decimal> GetAssetPerformanceAsync(string ticker, int currentDay);
+
+    // A method to record or update today's holdings snapshot and return the holdings history up to the current day
+    Task<IEnumerable<PortfolioHoldingsHistoryResponseModel>> GetOrUpdateHoldingsHistoryAsync(string portfolioGuid, int currentDay, decimal currentHoldingsValue);
 }

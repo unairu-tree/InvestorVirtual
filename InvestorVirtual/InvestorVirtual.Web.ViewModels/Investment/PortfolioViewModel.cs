@@ -15,4 +15,6 @@ public class PortfolioViewModel
     public IEnumerable<PortfolioStockResponseModel> PortfolioStocks { get; set; } = new List<PortfolioStockResponseModel>();
 
     public IEnumerable<TransactionResponseModel> Transactions { get; set; } = new List<TransactionResponseModel>();
+
+    public IEnumerable<PortfolioHoldingsHistoryResponseModel> HoldingsHistory { get; set; } = new List<PortfolioHoldingsHistoryResponseModel>();
 }

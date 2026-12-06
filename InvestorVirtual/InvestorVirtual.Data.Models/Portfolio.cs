@@ -38,6 +38,9 @@ public class Portfolio : ISoftDeletableEntity
     [Comment("A list of all the transactions associated with this portfolio.")]
     public virtual ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
 
+    [Comment("A list of past holdings for use in chart visualization")]
+    public virtual ICollection<PortfolioHoldingsHistory> HoldingsHistory { get; set; } = new List<PortfolioHoldingsHistory>();
+
     [Comment("Indicates whether this portfolio is soft-deleted.")]
     public bool IsDeleted { get; set; }
 }

@@ -1,4 +1,6 @@
-﻿@using InvestorVirtual.Web.ViewModels.Investment
+﻿@using System.Globalization
+@using InvestorVirtual.Services.Core.Data.Investment.Response
+@using InvestorVirtual.Web.ViewModels.Investment
 @model PortfolioViewModel
 
 @{
@@ -11,6 +13,66 @@
 
     var displayUserName = User.Identity?.Name ?? "Investor";
     const int pageSize = 5;
+
+    // --- Day 1..10 Holdings Value from Model.HoldingsHistory ---
+    const int minSimDay = 1;
+    const int maxSimDay = 10;
+    int activeDay = Math.Clamp(Model.Day, minSimDay, maxSimDay);
+
+    const double plotLeft = 16.0;
+    const double plotRight = 384.0;
+    const double plotTop = 18.0;
+    const double plotBottom = 142.0;
+
+    var historyByDay = (Model.HoldingsHistory ?? Enumerable.Empty<PortfolioHoldingsHistoryResponseModel>())
+        .Where(h => h.Day >= minSimDay && h.Day <= activeDay)
+        .GroupBy(h => h.Day)
+        .ToDictionary(g => g.Key, g => g.Last().HoldingsValue);
+
+    var dayHoldings = new List<(int Day, decimal Value)>();
+    decimal carryValue = 0m;
+
+    for (int d = minSimDay; d <= activeDay; d++)
+    {
+        if (d == Model.Day)
+        {
+            carryValue = Model.HoldingsValue;
+        }
+        else if (historyByDay.TryGetValue(d, out var recordedValue))
+        {
+            carryValue = recordedValue;
+        }
+
+        dayHoldings.Add((d, carryValue));
+    }
+
+    var chartPoints = new List<(string Label, decimal Value, double X, double Y)>();
+
+    if (dayHoldings.Count > 0)
+    {
+        decimal minVal = dayHoldings.Min(x => x.Value);
+        decimal maxVal = dayHoldings.Max(x => x.Value);
+        decimal range = maxVal - minVal;
+
+        foreach (var entry in dayHoldings)
+        {
+            double x = plotLeft + ((entry.Day - minSimDay) / (double)(maxSimDay - minSimDay)) * (plotRight - plotLeft);
+            double normY = range == 0m ? 0.5 : (double)((entry.Value - minVal) / range);
+            double y = plotBottom - normY * (plotBottom - plotTop);
+
+            chartPoints.Add(($"Day {entry.Day}", entry.Value, x, y));
+        }
+    }
+
+    string polylinePoints = string.Join(" ", chartPoints.Select(p =>
+        $"{p.X.ToString("0.##", CultureInfo.InvariantCulture)},{p.Y.ToString("0.##", CultureInfo.InvariantCulture)}"));
+
+    var yMid1 = (plotTop + (plotBottom - plotTop) / 3.0).ToString("0.##", CultureInfo.InvariantCulture);
+    var yMid2 = (plotTop + (2.0 * (plotBottom - plotTop)) / 3.0).ToString("0.##", CultureInfo.InvariantCulture);
+    var yTopStr = plotTop.ToString("0.##", CultureInfo.InvariantCulture);
+    var yBotStr = plotBottom.ToString("0.##", CultureInfo.InvariantCulture);
+    var xLeftStr = plotLeft.ToString("0.##", CultureInfo.InvariantCulture);
+    var xRightStr = plotRight.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 <div class="container-xxl py-4 default-cursor-container">
@@ -56,21 +118,82 @@
     <div class="card terminal-card border p-4 rounded-4 shadow-sm mb-4">
         <div class="row g-4 align-items-stretch">
 
-            <!-- Left Side: Holdings Value Chart Area (Chart.js ready) -->
+            <!-- Left Side: Holdings Value Chart Area -->
             <div class="col-lg-5 d-flex">
                 <div class="w-100 p-3 rounded-3 bg-black bg-opacity-25 d-flex flex-column justify-content-center align-items-center position-relative"
                      style="min-height: 240px; border: 1px solid var(--terminal-border);">
-                    <svg class="w-100 h-100" style="max-height: 170px;" viewBox="0 0 300 100" preserveAspectRatio="none">
-                        <path d="M 0 78 L 45 55 L 80 68 L 130 42 L 175 58 L 225 22 L 260 35 L 300 12"
-                              fill="none"
-                              stroke="var(--terminal-accent, #10b981)"
-                              stroke-width="3"
-                              stroke-linecap="round"
-                              stroke-linejoin="round" />
-                    </svg>
-                    <span class="small mt-2" style="color: var(--terminal-text); opacity: 0.55;">
-                        Holdings Value Trajectory
-                    </span>
+                    @if (chartPoints.Count > 0)
+                    {
+                        <div class="w-100 h-100 position-relative d-flex align-items-center justify-content-center">
+                            <svg id="portfolioValueSvg"
+                                 class="w-100 h-100"
+                                 style="max-height: 185px; overflow: visible;"
+                                 viewBox="0 0 400 160"
+                                 role="img"
+                                 aria-label="Holdings value from Day 1 to Day 10">
+                                <line x1="@xLeftStr" y1="@yTopStr" x2="@xRightStr" y2="@yTopStr" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yMid1" x2="@xRightStr" y2="@yMid1" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yMid2" x2="@xRightStr" y2="@yMid2" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="4 4" />
+                                <line x1="@xLeftStr" y1="@yBotStr" x2="@xRightStr" y2="@yBotStr" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="4 4" />
+
+                                @if (chartPoints.Count > 1)
+                                {
+                                    <polyline fill="none"
+                                              stroke="var(--terminal-accent, #10b981)"
+                                              stroke-width="2.5"
+                                              stroke-linecap="round"
+                                              stroke-linejoin="round"
+                                              points="@polylinePoints" />
+                                }
+
+                                @foreach (var pt in chartPoints)
+                                {
+                                    var cx = pt.X.ToString("0.##", CultureInfo.InvariantCulture);
+                                    var cy = pt.Y.ToString("0.##", CultureInfo.InvariantCulture);
+                                    var baseR = chartPoints.Count == 1 ? "4.5" : "3.2";
+
+                                    <g class="portfolio-point-group"
+                                       tabindex="0"
+                                       role="button"
+                                       aria-label="@pt.Label: €@pt.Value.ToString("0.00")"
+                                       data-label="@pt.Label"
+                                       data-price="@pt.Value.ToString("0.00")"
+                                       data-cx="@cx"
+                                       data-cy="@cy"
+                                       data-base-r="@baseR"
+                                       style="cursor: pointer; outline: none;">
+                                        <circle class="portfolio-point-halo"
+                                                cx="@cx"
+                                                cy="@cy"
+                                                r="@baseR"
+                                                fill="var(--terminal-accent, #10b981)"
+                                                opacity="0"
+                                                style="pointer-events: none;" />
+                                        <circle class="portfolio-point-dot"
+                                                cx="@cx"
+                                                cy="@cy"
+                                                r="@baseR"
+                                                fill="var(--terminal-accent, #10b981)"
+                                                style="pointer-events: none;" />
+                                        <circle cx="@cx"
+                                                cy="@cy"
+                                                r="11"
+                                                fill="transparent" />
+                                    </g>
+                                }
+                            </svg>
+
+                            <div id="portfolioValueTooltip"
+                                 class="position-absolute top-0 start-0 px-2 py-1 rounded small shadow d-none"
+                                 style="background: rgba(15, 18, 22, 0.92); color: #fff; border: 1px solid var(--terminal-border); pointer-events: none; z-index: 5; white-space: nowrap;"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="small" style="color: var(--terminal-text); opacity: 0.55;">
+                            Holdings Value Trajectory
+                        </span>
+                    }
                 </div>
             </div>
 
@@ -337,5 +460,6 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/svg-dot-chart.js" asp-append-version="true"></script>
     <script src="~/js/investment-portfolio/portfolio-ui.js" asp-append-version="true"></script>
 }

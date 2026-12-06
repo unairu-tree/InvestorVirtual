@@ -195,6 +195,9 @@ public class InvestmentController(
         // Sends the portfolio back so metric calculations can be made
         PortfolioMetricsResponseModel portfolioMetrics = await investmentService.CalculatePortfolioMetricsAsync(portfolioResponse, currentDay);
 
+        IEnumerable<PortfolioHoldingsHistoryResponseModel> holdingsHistory =
+            await investmentService.GetOrUpdateHoldingsHistoryAsync(portfolioGuid, currentDay, portfolioMetrics.HoldingsValue);
+
         PortfolioViewModel portfolio = new()
         {
             Day = currentDay,
@@ -202,7 +205,8 @@ public class InvestmentController(
             HoldingsValue = portfolioMetrics.HoldingsValue,
             TotalPortfolioValue = portfolioMetrics.TotalPortfolioValue,
             PortfolioStocks = portfolioResponse.PortfolioStocks,
-            Transactions = portfolioResponse.Transactions
+            Transactions = portfolioResponse.Transactions,
+            HoldingsHistory = holdingsHistory
         };
 
         return View(portfolio);

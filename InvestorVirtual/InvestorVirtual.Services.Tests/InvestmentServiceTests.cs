@@ -14,8 +14,12 @@ public class InvestmentServiceTests
 {
     private static Stock MakeStock(int id, string ticker, string name = "Company", string sector = "Technology") => new()
     {
-        Id = id, Ticker = ticker, CompanyName = name, Sector = sector,
-        ShortDescription = $"{name} description", LogoPath = $"{ticker}.png"
+        Id = id,
+        Ticker = ticker,
+        CompanyName = name,
+        Sector = sector,
+        ShortDescription = $"{name} description",
+        LogoPath = $"{ticker}.png"
     };
 
     private static InvestmentService CreateService(
@@ -23,9 +27,10 @@ public class InvestmentServiceTests
         Mock<IEventRepository>? events = null,
         Mock<IPortfolioStockRepository>? portfolioStocks = null,
         Mock<IPortfolioRepository>? portfolios = null,
-        Mock<ITransactionRepository>? transactions = null) => new(
+        Mock<ITransactionRepository>? transactions = null,
+        Mock<IPortfolioHoldingsHistoryRepository>? holdingsHistory = null) => new(
             (stocks ?? new()).Object, (events ?? new()).Object, (portfolioStocks ?? new()).Object,
-            (portfolios ?? new()).Object, (transactions ?? new()).Object);
+            (portfolios ?? new()).Object, (transactions ?? new()).Object, (holdingsHistory ?? new()).Object);
 
     [Test]
     public async Task AssetQueries_FilterNormalizeAndProject()
@@ -231,9 +236,14 @@ public class InvestmentServiceTests
         List<Portfolio> portfolios = [portfolio];
         List<PortfolioStock> entries = [new() { PortfolioGuid = "p1", StockId = 1 }];
         List<Transaction> transactions = [new() { PortfolioId = "p1" }];
+        List<PortfolioHoldingsHistory> holdingsHistory = [
+            new() { PortfolioGuid = "p1", Day = 1, HoldingsValue = 15m },
+            new() { PortfolioGuid = "other", Day = 2, HoldingsValue = 99m }
+        ];
         Mock<IPortfolioRepository> portfolioRepo = new();
         Mock<IPortfolioStockRepository> entryRepo = new();
         Mock<ITransactionRepository> transactionRepo = new();
+        Mock<IPortfolioHoldingsHistoryRepository> historyRepo = new();
         portfolioRepo.Setup(x => x.AllAsNoTracking()).Returns(() => portfolios.AsQueryable().BuildMock());
         portfolioRepo.Setup(x => x.All()).Returns(() => portfolios.AsQueryable().BuildMock());
         portfolioRepo.Setup(x => x.SaveChangesAsync()).ReturnsAsync(1);
@@ -241,7 +251,11 @@ public class InvestmentServiceTests
         transactionRepo.Setup(x => x.All()).Returns(() => transactions.AsQueryable().BuildMock());
         entryRepo.Setup(x => x.RemoveRange(It.IsAny<IEnumerable<PortfolioStock>>())).Callback<IEnumerable<PortfolioStock>>(items => entries.RemoveAll(items.Contains));
         transactionRepo.Setup(x => x.RemoveRange(It.IsAny<IEnumerable<Transaction>>())).Callback<IEnumerable<Transaction>>(items => transactions.RemoveAll(items.Contains));
-        InvestmentService service = CreateService(portfolios: portfolioRepo, portfolioStocks: entryRepo, transactions: transactionRepo);
+        historyRepo.Setup(x => x.All()).Returns(() => holdingsHistory.AsQueryable().BuildMock());
+        historyRepo.Setup(x => x.RemoveRange(It.IsAny<IEnumerable<PortfolioHoldingsHistory>>()))
+            .Callback<IEnumerable<PortfolioHoldingsHistory>>(items => holdingsHistory.RemoveAll(items.Contains));
+        InvestmentService service = CreateService(portfolios: portfolioRepo, portfolioStocks: entryRepo,
+            transactions: transactionRepo, holdingsHistory: historyRepo);
 
         Assert.That(await service.GetSimulationStatusAsync("p1"), Is.EqualTo(9));
         Assert.That(await service.AdvanceDayAsync("p1"), Is.EqualTo(10));
@@ -251,6 +265,68 @@ public class InvestmentServiceTests
         Assert.That(portfolio.Balance, Is.EqualTo(10000m));
         Assert.That(entries, Is.Empty);
         Assert.That(transactions, Is.Empty);
+        Assert.That(holdingsHistory, Has.Count.EqualTo(1));
+        Assert.That(holdingsHistory.Single().PortfolioGuid, Is.EqualTo("other"));
+        historyRepo.Verify(x => x.RemoveRange(It.Is<IEnumerable<PortfolioHoldingsHistory>>(items => items.Count() == 1)), Times.Once);
         Assert.That(await service.AdvanceDayAsync("missing"), Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task GetAssetsPerformanceAsync_CalculatesPercentagesAndHandlesMissingOrInvalidHistory()
+    {
+        List<Event> events = [
+            new() { Id = 2, StockId = 1, Date = new DateTime(2026, 1, 2), Price = new Price { PriceValue = 110m } },
+            new() { Id = 1, StockId = 1, Date = new DateTime(2026, 1, 1), Price = new Price { PriceValue = 100m } },
+            new() { Id = 3, StockId = 2, Date = new DateTime(2026, 1, 1), Price = new Price { PriceValue = 5m } },
+            new() { Id = 5, StockId = 3, Date = new DateTime(2026, 1, 2), Price = new Price { PriceValue = 20m } },
+            new() { Id = 4, StockId = 3, Date = new DateTime(2026, 1, 1), Price = new Price { PriceValue = 0m } },
+            new() { Id = 7, StockId = 4, Date = new DateTime(2026, 1, 2), Price = new Price { PriceValue = 50m } },
+            new() { Id = 6, StockId = 4, Date = new DateTime(2026, 1, 1), Price = new Price { PriceValue = 100m } },
+            new() { Id = 8, StockId = 5, Date = new DateTime(2026, 1, 3), Price = new Price { PriceValue = 1000m } }
+        ];
+        Mock<IEventRepository> eventRepo = new();
+        eventRepo.Setup(x => x.AllAsNoTracking()).Returns(events.AsQueryable().BuildMock());
+        InvestmentService service = CreateService(events: eventRepo);
+
+        Dictionary<int, decimal> result = await service.GetAssetsPerformanceAsync(2, [1, 2, 3, 4, 99, 0, -1, 1]);
+        Dictionary<int, decimal> dayOne = await service.GetAssetsPerformanceAsync(1, [1, 1, 0]);
+        Dictionary<int, decimal> invalidIds = await service.GetAssetsPerformanceAsync(3, [0, -2]);
+        Dictionary<int, decimal> allAssets = await service.GetAssetsPerformanceAsync(2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result[1], Is.EqualTo(10m));
+            Assert.That(result[2], Is.EqualTo(0m));
+            Assert.That(result[3], Is.EqualTo(0m));
+            Assert.That(result[4], Is.EqualTo(-50m));
+            Assert.That(result[99], Is.EqualTo(0m));
+            Assert.That(result.ContainsKey(0), Is.False);
+            Assert.That(dayOne, Is.EquivalentTo(new Dictionary<int, decimal> { [1] = 0m, [0] = 0m }));
+            Assert.That(invalidIds, Is.Empty);
+            Assert.That(allAssets[1], Is.EqualTo(10m));
+            Assert.That(allAssets[5], Is.EqualTo(0m));
+            Assert.That(allAssets[4], Is.EqualTo(-50m));
+        });
+    }
+
+    [Test]
+    public async Task GetAssetPerformanceAsync_NormalizesTickerAndReturnsZeroForInvalidOrMissingData()
+    {
+        Stock stock = MakeStock(1, "ABC");
+        List<Stock> stocks = [stock];
+        List<Event> events = [
+            new() { Id = 2, StockId = 1, Date = new DateTime(2026, 1, 2), Price = new Price { PriceValue = 125m } },
+            new() { Id = 1, StockId = 1, Date = new DateTime(2026, 1, 1), Price = new Price { PriceValue = 100m } }
+        ];
+        Mock<IStockRepository> stockRepo = new();
+        Mock<IEventRepository> eventRepo = new();
+        stockRepo.Setup(x => x.AllAsNoTracking()).Returns(() => stocks.AsQueryable().BuildMock());
+        eventRepo.Setup(x => x.AllAsNoTracking()).Returns(events.AsQueryable().BuildMock());
+        InvestmentService service = CreateService(stocks: stockRepo, events: eventRepo);
+
+        Assert.That(await service.GetAssetPerformanceAsync(" abc ", 2), Is.EqualTo(25m));
+        Assert.That(await service.GetAssetPerformanceAsync("missing", 2), Is.EqualTo(0m));
+        Assert.That(await service.GetAssetPerformanceAsync("ABC", 1), Is.EqualTo(0m));
+        Assert.That(await service.GetAssetPerformanceAsync(" ", 5), Is.EqualTo(0m));
     }
 }

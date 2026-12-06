@@ -163,8 +163,33 @@ INV-030  AdvanceDayAsync shall return zero when the portfolio does not exist;
          ten, and return the resulting day without exceeding ten.
 INV-031  ResetSimulationAsync shall do nothing when the portfolio does not
          exist. For an existing portfolio, it shall reset balance to 10000 and
-         day to 1, remove all associated portfolio-stock entries and
-         transactions, and save the changes.
+         day to 1, remove all associated portfolio-stock entries, transactions,
+         and holdings-history snapshots, and save the changes.
+INV-032  GetAssetsPerformanceAsync shall return zero performance for each
+         distinct requested stock ID when currentDay is one or less, without
+         querying events. For later days it shall consider all stocks when the
+         ID filter is null, or distinct positive requested IDs otherwise; it
+         shall order each stock's events by date then ID, limit them to
+         currentDay, and compute ((current price - previous price) / previous
+         price) * 100. Stocks with fewer than two eligible events, a
+         non-positive previous price, or no events for a requested ID shall
+         have zero performance. Invalid-only requested IDs shall produce an
+         empty result.
+INV-033  GetAssetPerformanceAsync shall return zero for blank tickers or days
+         one and below, normalize tickers by trimming and uppercasing, and
+         return zero when no active matching stock exists. Otherwise it shall
+         return that stock's value from GetAssetsPerformanceAsync for the
+         requested day, defaulting to zero when unavailable.
+INV-034  GetOrUpdateHoldingsHistoryAsync shall return an empty result without
+         repository interaction when the portfolio GUID is blank, the day is
+         less than 1, or the day exceeds 10.
+INV-035  For a valid portfolio GUID and day, GetOrUpdateHoldingsHistoryAsync
+         shall find the matching portfolio/day snapshot; create and add one with
+         the supplied holdings value when absent, or update the existing value
+         and mark it updated when present. It shall save once in either case.
+INV-036  After saving a valid snapshot, GetOrUpdateHoldingsHistoryAsync shall
+         return response projections for that portfolio only, with day less
+         than or equal to the requested day, ordered by day ascending.
 
 4. LearningServiceTests
 

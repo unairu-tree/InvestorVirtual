@@ -139,53 +139,54 @@ InvestorVirtual/
 │
 ├── 📂 Data
 |   ├── Data
-|   |   ├── Configuration/          # Data model seeding configuration
-|   |   ├── Migrations/             # EF Core migrations
-|   |   ├── Repository/             # EF Core repositories
-|   |   └── ApplicationDbContext.cs # EF Core DbContext
-|   ├── Data.Common
-|   |   └── Models/                 # Common entity models
-|   └── Data.Models
-|   |   ├── Enums/                  # Enums for entity models
-|   |   ├── Analysis.cs             # Entity model
-|   |   ├── Event.cs                # Entity model
-|   |   ├── LearningTerm.cs         # Entity model
-|   |   ├── News.cs                 # Entity model
-|   |   ├── Portfolio.cs            # Entity model
-|   |   ├── PortfolioStock.cs       # Entity model
-|   |   ├── Price.cs                # Entity model
-|   |   ├── Stock.cs                # Entity model
-|   |   └── Transaction.cs          # Entity model
+|   |   ├── Configuration/                # Data model seeding configuration
+|   |   ├── Migrations/                   # EF Core migrations
+|   |   ├── Repository/                   # EF Core repositories
+|   |   └── ApplicationDbContext.cs       # EF Core DbContext
+|   ├── Data.Common                       
+|   |   └── Models/                       # Common entity models
+|   └── Data.Models                       
+|   |   ├── Enums/                        # Enums for entity models
+|   |   ├── Analysis.cs                   # Entity model
+|   |   ├── Event.cs                      # Entity model
+|   |   ├── LearningTerm.cs               # Entity model
+|   |   ├── News.cs                       # Entity model
+|   |   ├── Portfolio.cs                  # Entity model
+|   |   ├── PortfolioHoldingsHistory.cs   # Entity model
+|   |   ├── PortfolioStock.cs             # Entity model
+|   |   ├── Price.cs                      # Entity model
+|   |   ├── Stock.cs                      # Entity model
+|   |   └── Transaction.cs                # Entity model
 ├── 📂 Services
 |   ├── AutoMapping
 |   ├── Common
 |   ├── Core
-|   |   ├── Contracts/              # Interfaces for services
-|   |   ├── AdministatorService.cs  # Business logic service
-|   |   ├── HomeService.cs          # Business logic service
-|   |   ├── InvestmentService.cs    # Business logic service
-|   |   ├── LearningService.cs      # Business logic service
-|   |   └── TermCategoryService.cs  # Business logic service
-|   └── Core.Data                   
-|   |   ├── Administrator/          # DTO models
-|   |   ├── Investment/             # DTO models
-|   |   └── Learning/               # DTO models
-├── 📂 Tests                        
-├── 📂 Web                          
-|   ├── Web                         
-|   |   ├── wwwroot/                # Static files (CSS, JS, images)
-|   |   ├── Areas/                  # Identity
-|   |   ├── Controllers/            # MVC Controllers
-|   |   ├── ViewModels/             # ViewModels
-|   |   ├── Views/                  # Razor Views (.cshtml)
-|   |   ├── appsettings.json        # App configuration
-|   |   ├── Program.cs              # App setup and starting
-|   ├── Web.Infrastructure          
-|   └── Web.ViewModels              
-└── GCommon                         
-    ├── Extensions/                 # Extension methods
-    ├── ApplicationConstants.cs     # Application-wide constants
-    └── EntityValidation.cs         # Entity validation attributes
+|   |   ├── Contracts/                    # Interfaces for services
+|   |   ├── AdministatorService.cs        # Business logic service
+|   |   ├── HomeService.cs                # Business logic service
+|   |   ├── InvestmentService.cs          # Business logic service
+|   |   ├── LearningService.cs            # Business logic service
+|   |   └── TermCategoryService.cs        # Business logic service
+|   └── Core.Data                         
+|   |   ├── Administrator/                # DTO models
+|   |   ├── Investment/                   # DTO models
+|   |   └── Learning/                     # DTO models
+├── 📂 Tests                              
+├── 📂 Web                                
+|   ├── Web                               
+|   |   ├── wwwroot/                      # Static files (CSS, JS, images)
+|   |   ├── Areas/                        # Identity
+|   |   ├── Controllers/                  # MVC Controllers
+|   |   ├── ViewModels/                   # ViewModels
+|   |   ├── Views/                        # Razor Views (.cshtml)
+|   |   ├── appsettings.json              # App configuration
+|   |   ├── Program.cs                    # App setup and starting
+|   ├── Web.Infrastructure                
+|   └── Web.ViewModels                    
+└── GCommon                               
+    ├── Extensions/                       # Extension methods
+    ├── ApplicationConstants.cs           # Application-wide constants
+    └── EntityValidation.cs               # Entity validation attributes
 ```
 
 ---
@@ -220,7 +221,7 @@ InvestorVirtual/
 - [x] Interactive investing with virtual currency
 - [x] Day cycle simulation for stock market
 - [x] Role specific actions and management (ASP.NET Identity and Areas)
-- [ ] Charts for visualizing stock data (using Chart.js or similar)
+- [x] Charts for visualizing stock data (custom made without Chart.JS)
 - [ ] Interactive single page quiz to help users find which kind of investor they are (using Blazor)
 - [ ] Error reporting in 'Learning' with instantanious feedback on admin dashboard (using SignalR)
 
