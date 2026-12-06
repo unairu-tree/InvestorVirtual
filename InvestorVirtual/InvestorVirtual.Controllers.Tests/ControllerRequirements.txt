@@ -1,0 +1,275 @@
+SOFTWARE REQUIREMENTS SPECIFICATION (SWE.1)
+InvestorVirtual Web Controllers
+
+Source basis: Current MVC and API controller implementations, their view models,
+and service contracts. These requirements describe controller-level observable
+behavior. Unit tests should mock service dependencies and provide a controller
+HttpContext with claims, TempData, and ModelState as applicable. Authorization,
+anti-forgery, and API model-binding filters may require integration tests to
+verify end-to-end because direct action invocation does not execute MVC filters.
+
+1. DashboardControllerTests
+
+DASH-001  Index shall call IAdministratorService.GetAnalyticsAsync once and
+          return a view containing an AnalyticsViewModel.
+DASH-002  Index shall map TotalUsers, TotalAssets, TotalInvestments,
+          TotalTransactions, and TotalLearningTerms from the service response
+          to the corresponding view-model properties.
+DASH-003  Dashboard controller access shall be restricted to the Administrator
+          area and the Administrator role through its base controller.
+
+2. StockManagementControllerTests
+
+STOCK-001 Index shall retrieve all administrator assets and return a view with
+          a list of AssetsViewModel values, preserving each asset's ID, ticker,
+          company name, logo path, and soft-deletion state.
+STOCK-002 Delist shall pass the supplied asset ID to DelistAssetAsync, then
+          redirect to Index with SuccessMessage "Asset delisted and connected
+          events hidden!" on success or ErrorMessage "Unable to delist asset!"
+          on failure.
+STOCK-003 Relist shall pass the supplied asset ID to ListAssetAsync, then
+          redirect to Index with SuccessMessage "Asset and connected events
+          recovered!" on success or ErrorMessage "Unable to recover asset!"
+          on failure.
+STOCK-004 Delete shall pass the supplied ticker to DeleteAssetAsync, then
+          redirect to Index with SuccessMessage "Asset permanently deleted!"
+          on success or ErrorMessage "Unable to delete asset!" on failure.
+STOCK-005 Delist, Relist, and Delete shall be POST actions protected by
+          anti-forgery validation; all actions shall inherit Administrator-area
+          and Administrator-role authorization.
+
+3. UserManagementControllerTests
+
+USER-001  Index shall request users-with-roles and available role names, then
+          return a view containing one UsersWithRolesViewModel per user.
+          Each result shall include the current administrator ID, user ID,
+          email, current role, and the available roles.
+USER-002  AssignRole shall return Forbid without calling the service when the
+          current administrator ID is missing or empty.
+USER-003  AssignRole shall return BadRequest without calling the service when
+          the target user ID or requested role name is missing or empty.
+USER-004  AssignRole shall pass the user ID, role name, and current
+          administrator ID to AssignRoleAsync. It shall redirect to Index with
+          SuccessMessage "User role updated successfully!" on success or
+          ErrorMessage "Unable to update user role!" on failure.
+USER-005  DeleteUser shall return Forbid without calling the service when the
+          current administrator ID is missing or empty, and BadRequest when the
+          target user ID is missing or empty.
+USER-006  DeleteUser shall pass the target ID and current administrator ID to
+          DeleteUserAsync, then redirect to Index with SuccessMessage "User
+          deleted and session invalidated!" on success or ErrorMessage
+          "Unable to delete user!" on failure.
+USER-007  AssignRole and DeleteUser shall be POST actions protected by
+          anti-forgery validation; all actions shall inherit Administrator-area
+          and Administrator-role authorization.
+
+4. HomeControllerTests
+
+HOME-001 Index shall request asset showcases from IHomeService and return a
+          view containing the returned showcase collection.
+HOME-002 About, Journey, and Privacy shall each return their corresponding
+          default view without requiring service calls.
+HOME-003 Error shall use HTTP 500 when statusCode is null and otherwise set the
+          response status to the supplied status code.
+HOME-004 Error shall provide an ErrorViewModel with the resolved status,
+          request ID, title, and message. A supplied HTTP context trace ID shall
+          be used when Activity.Current has no ID.
+HOME-005 Error shall return BadRequest for status 400, Unauthorized for 401,
+          Forbidden for 403, NotFound for 404, ServerError for 500, and Error
+          for other statuses; each view shall receive the corresponding model.
+HOME-006 Error responses shall disable response caching (duration zero,
+          no-store, and no cache location).
+HOME-007 HomeController shall allow anonymous access.
+
+5. InvestmentControllerTest
+
+INVWEB-001 Index shall return Unauthorized and avoid service calls when the
+            current user ID is missing or empty.
+INVWEB-002 Index shall retrieve the user's simulation day and filtered assets,
+            then return AssetsViewModel items containing ticker, company name,
+            sector, and logo path.
+INVWEB-003 Index shall sort assets by ID ascending by default, ID descending
+            for "AddedDesc", company name ascending for "AlphabeticalAsc", and
+            company name descending for "AlphabeticalDesc"; it shall forward
+            searchQuery and sector to the asset service.
+INVWEB-004 Details shall return Unauthorized when the current user ID is
+            missing or empty, and NotFound when the requested ticker does not
+            resolve to an asset.
+INVWEB-005 Details shall obtain the user's current simulation day, use day 1
+            when the service reports day 0, and request that asset's events up
+            to the effective day. It shall return NotFound when no events are
+            available.
+INVWEB-006 When the asset and events exist but the portfolio does not, Details
+            shall return a DetailsViewModel containing asset details, events,
+            bullish-volume state, and PortfolioExists=false; it shall not
+            request holdings or watchlist state.
+INVWEB-007 When the portfolio exists, Details shall also request holdings and
+            watchlist status and include the returned available cash, owned
+            shares, and watchlist state in the DetailsViewModel, with
+            PortfolioExists=true.
+INVWEB-008 Portfolio shall return Unauthorized when the current user ID is
+            missing or empty. Otherwise it shall obtain or create the user's
+            portfolio GUID, retrieve its portfolio data, and return NotFound if
+            no portfolio response is returned.
+INVWEB-009 For an existing portfolio response, Portfolio shall request the
+            simulation day and calculated metrics and map day, balance, holdings
+            value, total value, portfolio stocks, and transactions into a
+            PortfolioViewModel returned by the view.
+INVWEB-010 AdvanceDay shall return Unauthorized when the current user ID is
+            missing or empty. If current day is at least 10, it shall not call
+            AdvanceDayAsync, set ErrorMessage to "Simulation is already at Day
+            10!", and redirect to Portfolio.
+INVWEB-011 Otherwise AdvanceDay shall call AdvanceDayAsync and redirect to
+            Portfolio with SuccessMessage "You have reached Day 10! Simulation
+            complete." when the returned day is 10, or "Advanced to Day {day}
+            of 10." for other returned days.
+INVWEB-012 ResetSimulation shall redirect to the Identity login page when the
+            current user ID is missing or empty. If the user's portfolio does
+            not exist, it shall return NotFound without attempting reset.
+INVWEB-013 On successful ResetSimulation, the controller shall call the
+            reset service and redirect to Portfolio with SuccessMessage
+            "Simulation has been reset to Day 1.".
+INVWEB-014 If ResetSimulation throws, the controller shall log the exception
+            with the user ID, set ErrorMessage to "Something went wrong while
+            resetting the simulation! Please try again.", and redirect to
+            Portfolio.
+INVWEB-015 The controller shall require an authenticated user through its
+            base controller. AdvanceDay and ResetSimulation shall accept no
+            client-supplied user or portfolio identifier.
+
+6. LearningControllerTests
+
+LEARNWEB-001 Index shall clamp page numbers below 1 to 1, request the active
+               term count, compute total pages using page size 10, and clamp
+               pages above the final page when at least one page exists.
+LEARNWEB-002 Index shall request terms for the resolved page only when the
+               total term count is positive; otherwise it shall provide an
+               empty term collection without requesting a page.
+LEARNWEB-003 Index shall return the terms view and set ViewBag.TotalPages and
+               ViewBag.CurrentPage to their computed values.
+LEARNWEB-004 Create GET shall return a LearningTermInputModel populated with
+               the categories from ITermCategoryService.
+LEARNWEB-005 Create POST shall redisplay the model with a global invalid-data
+               error and refreshed categories when ModelState is invalid.
+LEARNWEB-006 Create POST shall reject a category ID not returned by the
+               category service, add "Please select a valid category." to the
+               CategoryId ModelState entry, refresh categories, and redisplay.
+LEARNWEB-007 Create POST shall reject an existing term name/slug combination,
+               add "A learning term with this name or slug already exists."
+               as a global error, refresh categories, and redisplay.
+LEARNWEB-008 For valid, unique Create POST input, the controller shall map
+               term name, slug, description, and category ID to a
+               LearningTermRequestModel, call AddLearningTermAsync, set
+               SuccessMessage "Successfully added new learning term!", and
+               redirect to Index.
+LEARNWEB-009 If AddLearningTermAsync throws, Create POST shall set the standard
+               unexpected-save ErrorMessage, refresh categories, and redisplay
+               the input model.
+LEARNWEB-010 Edit GET shall return NotFound when the requested ID and slug do
+               not identify a term. Otherwise it shall map the existing term's
+               editable fields and category ID, populate categories, and
+               return the edit view.
+LEARNWEB-011 Edit POST shall validate the existing ID/slug pair before handling
+               submitted data; when absent it shall set ErrorMessage "Security
+               validation failed! Editing aborted!" and redirect to Index.
+LEARNWEB-012 Edit POST shall redisplay invalid model input with refreshed
+               categories; reject invalid categories with the CategoryId
+               validation error; and reject duplicates found by the edit
+               existence check with the global duplicate error.
+LEARNWEB-013 For valid, unique Edit POST input, the controller shall map the
+               fields to a LearningTermRequestModel and call
+               EditLearningTermAsync using the route ID and slug. It shall set
+               SuccessMessage "Successfully edited the learning term!" and
+               redirect to Index.
+LEARNWEB-014 If EditLearningTermAsync throws, Edit POST shall set the standard
+               unexpected-save ErrorMessage, refresh categories, and redisplay
+               the input model.
+LEARNWEB-015 Delete GET shall return NotFound when the ID/slug pair is not
+               found; otherwise it shall return a view containing the term.
+LEARNWEB-016 Delete POST shall validate the ID/slug pair before deletion. If
+               absent, it shall set ErrorMessage "Security validation failed!
+               Deletion aborted!" and redirect to Index without deleting.
+LEARNWEB-017 For a valid Delete POST, the controller shall call
+               DeleteLearningTermAsync with the validated ID, set SuccessMessage
+               "Learning term successfully deleted!" on success, and redirect
+               to Index. If deletion throws, it shall set ErrorMessage "An
+               error occurred while trying to delete the term." and still
+               redirect to Index.
+LEARNWEB-018 Create and Edit GET/POST and Delete GET/POST shall require the
+               Moderator or Administrator role. Index shall remain available
+               under the base controller's authenticated-user policy.
+
+7. TradingApiControllerTests
+
+TRADEAPI-001 BuyStock and SellStock shall return Unauthorized with message
+              "You must be logged in." when the NameIdentifier claim is absent
+              or empty, without calling trading services.
+TRADEAPI-002 BuyStock and SellStock shall check portfolio existence using the
+              authenticated user's ID and return BadRequest with message
+              "Portfolio does not exist." when it is absent; they shall not
+              execute a trade.
+TRADEAPI-003 BuyStock shall reject a zero quantity with BadRequest and a
+              TradeResultResponseModel indicating failure and message "Order
+              quantity cannot be zero."; SellStock shall behave the same.
+TRADEAPI-004 BuyStock shall map authenticated user ID, ticker, and quantity to
+              BuyStockRequestModel and call BuyStockAsync. SellStock shall map
+              those values to SellStockRequestModel and call SellStockAsync.
+TRADEAPI-005 When the service reports failure, BuyStock and SellStock shall
+              return BadRequest containing the service error message, falling
+              back to "Buy order could not be completed." or "Sell order could
+              not be completed." respectively when the error is null.
+TRADEAPI-006 When the service reports success, BuyStock and SellStock shall
+              return Ok containing the service message, falling back to "Buy
+              order executed." or "Sell order executed." respectively when the
+              message is null.
+TRADEAPI-007 API routes shall be POST api/trading/buy and
+              api/trading/sell, require authorization, and apply anti-forgery
+              validation. API model binding shall reject invalid input models
+              before action execution.
+
+8. WatchlistApiControllerTests
+
+WATCHAPI-001 ToggleWatchlist shall return Unauthorized with message "You must
+              be logged in." when the NameIdentifier claim is absent or empty,
+              without calling the investment service.
+WATCHAPI-002 ToggleWatchlist shall return BadRequest with message "Invalid
+              ticker symbol." for a null or empty ticker and shall not create a
+              portfolio or call the toggle operation.
+WATCHAPI-003 For a valid ticker, ToggleWatchlist shall trim and uppercase it,
+              obtain or create the portfolio GUID for the authenticated user,
+              and call ToggleWatchlistAsync with that GUID and normalized
+              ticker.
+WATCHAPI-004 ToggleWatchlist shall return Ok with normalized ticker,
+              isBookmarked status, and message "{ticker} added to your
+              Watchlist!" when added or "{ticker} removed from your
+              Watchlist." when removed.
+WATCHAPI-005 The endpoint shall be POST api/watchlist and require an
+              authenticated user.
+
+9. DaySimulationApiController — test-class gap
+
+No DaySimulationApiControllerTests class currently exists in the test project.
+The following requirements identify its behavior for a future dedicated test
+class; they are not covered by the eight existing test classes.
+
+DAYAPI-001 AdvanceDay shall return Unauthorized with message "You must be
+            logged in." when the NameIdentifier claim is absent or empty.
+DAYAPI-002 AdvanceDay shall obtain the current day for the authenticated user.
+            If current day is at least 10, it shall return BadRequest with the
+            max-day message, current day, and isAtMaxDay=true without advancing.
+DAYAPI-003 If current day is below 10, AdvanceDay shall advance once and return
+            Ok with previousDay, currentDay, a completion or advancement message,
+            and isAtMaxDay indicating whether the new day is at least 10.
+DAYAPI-004 ResetSimulation shall return Unauthorized when the NameIdentifier
+            claim is absent or empty; when the user's portfolio does not exist,
+            it shall return NotFound with "Portfolio was not found for this
+            account." without calling reset.
+DAYAPI-005 On successful ResetSimulation, the controller shall reset the
+            authenticated user's portfolio and return Ok with message
+            "Simulation has been reset to Day 1." and currentDay=1.
+DAYAPI-006 If ResetSimulation throws, the controller shall log the exception
+            with the user ID and return HTTP 500 with message "Something went
+            wrong while resetting the simulation! Please try again.".
+DAYAPI-007 The API shall require authorization and expose POST routes
+            api/day-simulation/advance-day and api/day-simulation/reset. Reset
+            shall not accept a client-supplied user or portfolio identifier.
