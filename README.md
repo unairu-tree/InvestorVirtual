@@ -71,21 +71,24 @@ Make sure you have the following installed before running the project:
 
 ## 🚀 Getting Started
 
-Follow these steps to get the project running locally.
+Follow the steps below to run **InvestorVirtual** locally. Keep the environment set to **`Development`** so `appsettings.Development.json` loads your relaxed local password policy and seeds the default admin account (`UserSeed:AdministratorAccount`).
+
+> **Note for Reviewers:** Stay in the **`Development`** environment (`ASPNETCORE_ENVIRONMENT=Development`). Running in another environment skips `appsettings.Development.json` and may fail admin seeding or enforce stricter password rules.
 
 ### 1. Clone the repository
+
+Clone the repository and open the solution:
 
 ```bash
 git clone https://github.com/unairu-tree/InvestorVirtual.git
 cd InvestorVirtual
 ```
 
-Or download the ZIP file from GitHub and extract it.
-Then start "InvestorVirtual.slnx".
+Alternatively, download and extract the ZIP archive from GitHub, then open InvestorVirtual.slnx.
 
 ### 2. Restore dependencies
 
-(If needed in case Visual Studio does not restore them by default)
+Run this if Visual Studio does not restore packages automatically on load:
 
 ```bash
 dotnet restore
@@ -93,21 +96,26 @@ dotnet restore
 
 ### 3. Apply database migrations
 
+Apply the latest Entity Framework Core migrations to create and update the database:
+
 ```bash
 dotnet ef database update
 ```
 
-Or "Update-Database" in the Package Manager Console in Visual Studio.
-(Make sure that "InvestorVirtual" is selected as solution startup project while "InvestorVirtual.Data" is selected as the default package manager project)
+Or run Update-Database in Visual Studio's Package Manager Console:
+
+Startup project: InvestorVirtual
+Package Manager default project: InvestorVirtual.Data
 
 ### 4. Run the application
+
+Start the app using the Development profile (which is the default in launchSettings.json):
 
 ```bash
 dotnet run
 ```
 
-Or press F5 in Visual Studio to start debugging.
-Alternatively, you can use Ctrl + F5 to run without debugging.
+Or in Visual Studio, make sure the Development profile is selected and press F5 (with debugger) or Ctrl + F5 (without debugger).
 
 ---
 
