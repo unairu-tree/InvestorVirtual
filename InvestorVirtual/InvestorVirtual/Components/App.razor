@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <script>
+        (function () {
+            const theme = localStorage.getItem("terminal-theme") || "theme-vaulted-gold";
+            const mode = localStorage.getItem("terminal-mode") === "light" ? "light-mode" : "";
+            document.documentElement.className = `${theme} ${mode}`.trim();
+        })();
+    </script>
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/site.css" />
+    <HeadOutlet @rendermode="RenderMode.InteractiveServer" />
+</head>
+
+<body class="d-flex flex-column" style="min-height: 100dvh;">
+    <div class="container flex-grow-1 py-4">
+        <main role="main" class="pb-3">
+            <Routes @rendermode="RenderMode.InteractiveServer" />
+        </main>
+    </div>
+    <script src="lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/site.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>

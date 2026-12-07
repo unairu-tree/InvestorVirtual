@@ -21,6 +21,12 @@ public class HomeController(IHomeService homeService) : BaseController
         return View(assetShowcases);
     }
 
+    [HttpGet]
+    public IActionResult Quiz()
+    {
+        return View();
+    }
+
     public IActionResult About()
     {
         return View();

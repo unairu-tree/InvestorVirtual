@@ -35,26 +35,28 @@
 
 ## 🛠️ Technologies Used
 
-| Technology                  | Version  | Purpose                                                       |
-|-----------------------------|----------|---------------------------------------------------------------|
-| .NET SDK                    | 10.0     | Framework                                                     |
-| ASP.NET Core MVC            | 10.0     | Web framework                                                 |
-| Entity Framework Core       | 10.0     | ORM / Database access                                         |
-| LocalDB                     | -        | Database                                                      |
-| Bootstrap                   | 5.3      | Frontend styling                                              |
-| Razor Pages / Views         | -        | Server-side HTML rendering                                    |
-| Visual Studio               | 2026     | IDE                                                           |
-| Git (integrated in VS)      | -        | Version control                                               |
-| GitHub                      | -        | Repository hosting                                            |
-| C#                          | 14.0     | Programming language                                          |
-| JavaScript                  | -        | Client-side scripting                                         |
-| HTML                        | -        | Markup language                                               |
-| CSS                         | -        | Styling language                                              |
-| Gemini AI                   | Gemini 3 | For CSS, JS, HTML, Data seeding, Company description summary. |
-| Copilot                     | -        | For inline suggestions and unit tests                         |
-| Yahoo Finance               | -        | For stock data and company information                        |
-| Grammarly Character Counter | -        | For checking character count in text                          |
-| CorelDraw                   | X7       | For company logo svg creation                                 |
+| Technology                  | Version  | Purpose                                                                      |
+|-----------------------------|----------|------------------------------------------------------------------------------|
+| .NET SDK                    | 10.0     | Framework                                                                    |
+| ASP.NET Core MVC            | 10.0     | Web framework                                                                |
+| Entity Framework Core       | 10.0     | ORM / Database access                                                        |
+| LocalDB                     | -        | Database                                                                     |
+| Bootstrap                   | 5.3      | Frontend styling                                                             |
+| Razor Pages / Views         | -        | Server-side HTML rendering                                                   |
+| Visual Studio               | 2026     | IDE                                                                          |
+| Git (integrated in VS)      | -        | Version control                                                              |
+| GitHub                      | -        | Repository hosting                                                           |
+| C#                          | 14.0     | Programming language                                                         |
+| JavaScript                  | -        | Client-side scripting                                                        |
+| HTML                        | -        | Markup language                                                              |
+| CSS                         | -        | Styling language                                                             |
+| Gemini AI                   | Gemini 3 | For CSS, JS, HTML, Data seeding, Company description summary                 |
+| Copilot                     | -        | For inline suggestions and unit tests                                        |
+| Yahoo Finance               | -        | For stock data and company information                                       |
+| Grammarly Character Counter | -        | For checking character count in text                                         |
+| CorelDraw                   | X7       | For company logo svg creation                                                |
+| Blazor                      | -        | Stateful interactive quiz UI, step history, and instrument match scoring     |
+| SignalR                     | -        | Real-time event transport and live UI updates over Blazor Server circuits    |
 
 ---
 
@@ -184,6 +186,7 @@ InvestorVirtual/
 |   ├── Web                               
 |   |   ├── wwwroot/                      # Static files (CSS, JS, images)
 |   |   ├── Areas/                        # Identity
+|   |   ├── Components/                   # Blazor components for quiz
 |   |   ├── Controllers/                  # MVC Controllers
 |   |   ├── ViewModels/                   # ViewModels
 |   |   ├── Views/                        # Razor Views (.cshtml)
@@ -230,8 +233,8 @@ InvestorVirtual/
 - [x] Day cycle simulation for stock market
 - [x] Role specific actions and management (ASP.NET Identity and Areas)
 - [x] Charts for visualizing stock data (custom made without Chart.JS)
-- [ ] Interactive single page quiz to help users find which kind of investor they are (using Blazor)
-- [ ] Error reporting in 'Learning' with instantanious feedback on admin dashboard (using SignalR)
+- [x] Interactive single-page quiz to help users find which kind of investor they are (using Blazor)
+- [x] Real-time event transport and live UI diff updates without full page reloads during the Blazor-based quiz (using SignalR)
 
 ---
 

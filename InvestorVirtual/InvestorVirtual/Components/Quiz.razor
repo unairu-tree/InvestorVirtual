@@ -1,0 +1,344 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+
+<div class="container py-4 default-cursor-container">
+    <!-- Centered Header Matching Learning & Market Assets -->
+    <div class="mb-5 text-center">
+        <h1 class="fw-bold glow-text">Interactive Investor Quiz</h1>
+        <p class="text-secondary mx-auto" style="max-width: 650px;">
+            Answer a few quick scenario questions to map your risk tolerance, time horizon, and trading style—guiding you toward the instruments that fit you best, from Index Funds and Bonds to Individual Stocks, Flexible Funds, Crypto, or CFDs.
+        </p>
+        <div class="badge border border-secondary px-3 py-2">
+            @_questions.Count Questions • ~1.5–2 Min Assessment
+        </div>
+    </div>
+
+    <!-- Centered Quiz Container -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card terminal-card border p-4 p-md-5 rounded-4 shadow-sm">
+
+                @if (!_isCompleted)
+                {
+                    var currentQuestion = _questions[_currentIndex];
+                    int answeredCount = _selectedOptions.Count(x => x.HasValue);
+                    int progressPercent = (int)Math.Round(((_currentIndex + 1) / (double)_questions.Count) * 100);
+                    int? chosenOptionIndex = _selectedOptions[_currentIndex];
+
+                    <!-- Top Progress Header -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center small mb-2">
+                            <span class="fw-semibold" style="color: var(--terminal-text);">
+                                Question @(_currentIndex + 1) of @_questions.Count
+                            </span>
+                            <span style="color: var(--terminal-text); opacity: 0.75;">
+                                @answeredCount answered • @progressPercent%
+                            </span>
+                        </div>
+
+                        <!-- Theme-Aware Filling Bar -->
+                        <div class="quiz-progress-track rounded-pill overflow-hidden">
+                            <div class="quiz-progress-fill rounded-pill"
+                                 style="width: @($"{progressPercent}%");"></div>
+                        </div>
+                    </div>
+
+                    <!-- Question Prompt -->
+                    <div class="mb-4">
+                        <span class="badge bg-transparent border border-light rounded-2 mb-2 small">
+                            @currentQuestion.Category
+                        </span>
+                        <h2 class="h4 fw-semibold mb-0 glow-text lh-base" style="color: var(--terminal-text);">
+                            @currentQuestion.Prompt
+                        </h2>
+                    </div>
+
+                    <!-- Answer Choices (16Personalities / 12axes style cards) -->
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        @for (int i = 0; i < currentQuestion.Options.Count; i++)
+                        {
+                            int optionIndex = i;
+                            var option = currentQuestion.Options[optionIndex];
+                            bool isSelected = chosenOptionIndex == optionIndex;
+                            char letter = (char)('A' + optionIndex);
+
+                            <button type="button"
+                                    class="quiz-option-btn rounded-3 p-3 text-start d-flex align-items-center gap-3 @(isSelected ? "selected" : "")"
+                                    @onclick="() => SelectOption(optionIndex)">
+                                <span class="quiz-option-badge fw-bold flex-shrink-0">
+                                    @letter
+                                </span>
+                                <span class="flex-grow-1 lh-sm">@option.Text</span>
+                                @if (isSelected)
+                                {
+                                    <span class="small fw-semibold flex-shrink-0">✓</span>
+                                }
+                            </button>
+                        }
+                    </div>
+
+                    <!-- Footer Navigation: Previous & Next / Finish -->
+                    <div class="d-flex justify-content-between align-items-center pt-3"
+                         style="border-top: 1px solid var(--terminal-border);">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm px-3 py-2"
+                                disabled="@(_currentIndex == 0)"
+                                @onclick="GoPrevious">
+                            ← Previous
+                        </button>
+
+                        @if (_currentIndex < _questions.Count - 1)
+                        {
+                            <button type="button"
+                                    class="btn auth-btn-primary btn-sm px-4 py-2"
+                                    disabled="@(!chosenOptionIndex.HasValue)"
+                                    @onclick="GoNext">
+                                Next Question →
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    class="btn auth-btn-primary btn-sm px-4 py-2"
+                                    disabled="@(!chosenOptionIndex.HasValue)"
+                                    @onclick="CompleteQuiz">
+                                See My Matches →
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    var result = CalculateResult();
+
+                    <!-- Results Screen -->
+                    <div class="text-center mb-4">
+                        <span class="badge border border-secondary px-3 py-2 mb-3">
+                            Assessment Complete
+                        </span>
+                        <h2 class="h3 fw-bold glow-text mb-2" style="color: var(--terminal-text);">
+                            @result.ProfileTitle
+                        </h2>
+                        <p class="small mx-auto mb-0" style="color: var(--terminal-text); opacity: 0.8; max-width: 540px;">
+                            @result.Summary
+                        </p>
+                    </div>
+
+                    <!-- Top Recommended Instruments -->
+                    <div class="quiz-results-panel p-3 p-md-4 rounded-3 mb-4"
+                         style="border: 1px solid var(--terminal-border);">
+                        <div class="text-uppercase small fw-semibold mb-3"
+                             style="color: var(--terminal-text); opacity: 0.7; letter-spacing: 0.5px;">
+                            Best-Fit Instruments
+                        </div>
+
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var match in result.InstrumentScores)
+                            {
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="fw-semibold" style="color: var(--terminal-text);">
+                                            @match.Name
+                                        </span>
+                                        <span class="fw-bold" style="color: var(--terminal-text);">
+                                            @match.MatchPercent% match
+                                        </span>
+                                    </div>
+                                    <div class="quiz-progress-track rounded-pill overflow-hidden" style="height: 8px;">
+                                        <div class="quiz-progress-fill rounded-pill"
+                                             style="width: @($"{match.MatchPercent}%");"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3"
+                         style="border-top: 1px solid var(--terminal-border);">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm px-3 py-2"
+                                @onclick="ReviewAnswers">
+                            ← Review Answers
+                        </button>
+
+                        <button type="button"
+                                class="btn auth-btn-primary px-4 py-2"
+                                @onclick="RestartQuiz">
+                            Retake Quiz
+                        </button>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int _currentIndex;
+    private bool _isCompleted;
+    private int?[] _selectedOptions = [];
+
+    private readonly List<QuizQuestion> _questions =
+    [
+        new("Risk & Volatility",
+            "How do you react when an asset you hold drops 15% in a single week?",
+            [
+                new("I prefer stability and would rather avoid sharp swings altogether.", 1),
+                new("I stay calm and let diversified holdings recover over time.", 2),
+                new("I review the company's fundamentals and buy more if the thesis holds.", 3),
+                new("I actively trade the volatility using short-term setups and leverage.", 4)
+            ]),
+        new("Time Horizon",
+            "How long do you typically plan to keep capital committed to a position?",
+            [
+                new("Under 1 year — capital preservation and liquidity come first.", 1),
+                new("5+ years — steady compounding with minimal daily management.", 2),
+                new("1 to 5 years — holding high-conviction businesses through growth cycles.", 3),
+                new("Intraday to a few weeks — capturing momentum and macro catalysts.", 4)
+            ]),
+        new("Hands-On Involvement",
+            "How much time do you want to spend researching and managing trades?",
+            [
+                new("Almost none — predictable yield and automated allocation.", 1),
+                new("A quick monthly check-in on broad market funds.", 2),
+                new("Weekly deep dives into earnings, sectors, and valuations.", 3),
+                new("Daily chart watching, technical indicators, and active entries.", 4)
+            ]),
+        new("Liquidity & Access",
+            "How quickly might you need access to the money you put into this portfolio?",
+            [
+                new("Anytime on short notice — easy access and low principal risk matter most.", 1),
+                new("Not soon — I can leave core funds invested while keeping cash separate.", 2),
+                new("Medium term — I may rebalance or trim winners every few quarters.", 3),
+                new("Frequently — I rotate capital quickly between short-term opportunities.", 4)
+            ]),
+        new("Drawdown Mindset",
+            "What bothers you more when markets move against your expectations?",
+            [
+                new("Seeing my starting balance dip even slightly.", 1),
+                new("Lagging a hot market rally while staying diversified.", 2),
+                new("Missing a strong company because I hesitated on a dip.", 3),
+                new("Sitting on flat positions with no short-term price action.", 4)
+            ]),
+        new("Leverage & Speculation",
+            "Where do you stand on amplified moves, speculative themes, and active risk?",
+            [
+                new("I avoid leverage and speculative bets completely.", 1),
+                new("I stick to established funds and keep speculation minimal.", 2),
+                new("I take measured bets on growth sectors without over-leveraging.", 3),
+                new("I'm comfortable with leveraged or high-beta plays using strict stops.", 4)
+            ])
+    ];
+
+    protected override void OnInitialized()
+    {
+        _selectedOptions = new int?[_questions.Count];
+    }
+
+    private void SelectOption(int optionIndex)
+    {
+        _selectedOptions[_currentIndex] = optionIndex;
+    }
+
+    private void GoPrevious()
+    {
+        if (_currentIndex > 0)
+        {
+            _currentIndex--;
+        }
+    }
+
+    private void GoNext()
+    {
+        if (_currentIndex < _questions.Count - 1 && _selectedOptions[_currentIndex].HasValue)
+        {
+            _currentIndex++;
+        }
+    }
+
+    private void CompleteQuiz()
+    {
+        if (_selectedOptions[_currentIndex].HasValue)
+        {
+            _isCompleted = true;
+        }
+    }
+
+    private void ReviewAnswers()
+    {
+        _isCompleted = false;
+        _currentIndex = _questions.Count - 1;
+    }
+
+    private void RestartQuiz()
+    {
+        _currentIndex = 0;
+        _isCompleted = false;
+        _selectedOptions = new int?[_questions.Count];
+    }
+
+    private QuizResult CalculateResult()
+    {
+        int totalScore = 0;
+        for (int i = 0; i < _questions.Count; i++)
+        {
+            int idx = _selectedOptions[i] ?? 0;
+            totalScore += _questions[i].Options[idx].Weight;
+        }
+
+        int minScore = _questions.Count * 1;
+        int maxScore = _questions.Count * 4;
+        double ratio = maxScore > minScore
+            ? (totalScore - minScore) / (double)(maxScore - minScore)
+            : 0.5;
+
+        // Calculate affinity % for each instrument type based on where the user lands on the spectrum
+        int bondsScore = ClampPercent(100 - ratio * 85);
+        int flexFundsScore = ClampPercent(95 - Math.Abs(ratio - 0.25) * 90);
+        int indexFundsScore = ClampPercent(98 - Math.Abs(ratio - 0.40) * 85);
+        int stocksScore = ClampPercent(96 - Math.Abs(ratio - 0.68) * 85);
+        int cryptoScore = ClampPercent(20 + ratio * 72);
+        int cfdScore = ClampPercent(10 + ratio * 88);
+
+        var ranked = new List<InstrumentMatch>
+        {
+            new("Index Funds & ETFs", indexFundsScore),
+            new("Individual Stocks", stocksScore),
+            new("Flexible Funds", flexFundsScore),
+            new("Government & Corporate Bonds", bondsScore),
+            new("Crypto Assets", cryptoScore),
+            new("CFDs (Leveraged Trading)", cfdScore)
+        }
+        .OrderByDescending(x => x.MatchPercent)
+        .ToList();
+
+        return ratio switch
+        {
+            <= 0.28 => new QuizResult(
+                "Capital Preserver",
+                "You prioritize downside protection, predictable yield, and low volatility over aggressive growth.",
+                ranked),
+            <= 0.58 => new QuizResult(
+                "Core Compounder",
+                "You favor steady long-term wealth building through broad diversification with selective upside exposure.",
+                ranked),
+            <= 0.82 => new QuizResult(
+                "Conviction Growth Investor",
+                "You are comfortable researching individual companies and riding out volatility for higher long-term returns.",
+                ranked),
+            _ => new QuizResult(
+                "Active Tactical Trader",
+                "You thrive on market momentum, short-term catalysts, and active risk management across high-beta instruments.",
+                ranked)
+        };
+    }
+
+    private static int ClampPercent(double value) =>
+        (int)Math.Clamp(Math.Round(value), 10, 99);
+
+    private sealed record QuizOption(string Text, int Weight);
+    private sealed record QuizQuestion(string Category, string Prompt, List<QuizOption> Options);
+    private sealed record InstrumentMatch(string Name, int MatchPercent);
+    private sealed record QuizResult(string ProfileTitle, string Summary, List<InstrumentMatch> InstrumentScores);
+}

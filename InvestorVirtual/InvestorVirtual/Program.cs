@@ -44,6 +44,9 @@ public class Program
             options.Conventions.AuthorizeAreaPage("Identity", "/Account/Logout");
         });
 
+        // Used for Blazor implementations needed for the interactive quiz (works with SignalR under the hood to bring live UI changes without a page refresh)
+        builder.Services.AddServerSideBlazor();
+
         builder.Services.AddCors(options =>
         {
             options.AddPolicy(LocalDevAndSameOriginPolicy, policy =>
@@ -94,6 +97,9 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
+        // Protects form and interactive component endpoints against cross-site request forgery
+        app.UseAntiforgery();
+
         app.MapStaticAssets();
 
         app.MapControllerRoute(
@@ -106,6 +112,9 @@ public class Program
             .WithStaticAssets();
         app.MapRazorPages()
            .WithStaticAssets();
+
+        // Maps the Blazor Server SignalR hub endpoint for live component updates
+        app.MapBlazorHub();
 
         app.RegisterDefaultRoles(builder.Configuration);
 
