@@ -285,7 +285,7 @@ InvestorVirtual/
 ![InvestorVirtual Home](docs/home.png)
 
 ```
-4. Test CRUD operations in 'Learning'. (CRUD operations require Administrator or Moderator role)
+4. Test CRUD operations in 'Learning'. (CRUD operations require Administrator or Moderator role - Use seeded admin account)
 ```
 ![InvestorVirtual Learning](docs/learning.png)
 
