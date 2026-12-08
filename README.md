@@ -350,6 +350,11 @@ Key settings in `appsettings.json`:
 
 ---
 
+## ⚠️ Known Limitations & Testing Notes
+- **Browser Auto-Translation on Dynamic Quiz UI:** When browser-level page translation (e.g., translating English to Bulgarian) is active on the Blazor Server quiz, underlying state and DOM updates still occur, but translated text nodes may remain visually stuck on the initial question until translation is disabled.
+
+---
+
 ## 📄 License
 
 This project is licensed under the **Apache 2.0 License**. See the [LICENSE](LICENSE) file for details.

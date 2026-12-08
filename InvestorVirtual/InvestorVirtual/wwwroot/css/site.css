@@ -85,6 +85,7 @@ body {
     /* Navbar vibrant gradient */
     --navbar-bg: linear-gradient(90deg, rgba(45, 55, 72, 0.9) 0%, rgba(90, 80, 45, 0.85) 50%, rgba(138, 105, 20, 0.9) 100%);
     --navbar-border: rgba(180, 140, 30, 0.25);
+    --navbar-icon-filter: none;
     /* Muted backgrounds (Shared by welcome banner & auth cards) */
     --muted-bg-gradient: radial-gradient(circle at 12% 20%, rgba(52, 66, 90, 0.45) 0%, transparent 55%), radial-gradient(circle at 88% 75%, rgba(138, 105, 20, 0.30) 0%, transparent 58%), #111317;
     --muted-banner-text: #ffffff;
@@ -123,6 +124,7 @@ body {
     --terminal-glow: rgba(168, 85, 247, 0.25);
     --navbar-bg: linear-gradient(135deg, rgba(35, 18, 58, 0.95) 0%, rgba(70, 25, 120, 0.9) 50%, rgba(168, 85, 247, 0.85) 100%);
     --navbar-border: rgba(168, 85, 247, 0.35);
+    --navbar-icon-filter: none;
     --muted-bg-gradient: linear-gradient(135deg, rgba(25, 12, 42, 0.6) 0%, rgba(55, 20, 95, 0.35) 50%, rgba(168, 85, 247, 0.2) 100%);
     --muted-banner-text: #ffffff;
     --auth-input-border: rgba(192, 132, 252, 0.6);
@@ -158,6 +160,7 @@ body {
     --terminal-glow: rgba(16, 185, 129, 0.25);
     --navbar-bg: linear-gradient(135deg, rgba(185, 28, 28, 0.9) 0%, rgba(180, 130, 20, 0.85) 35%, rgba(132, 204, 22, 0.9) 70%, rgba(16, 185, 129, 0.9) 100%);
     --navbar-border: rgba(132, 204, 22, 0.35);
+    --navbar-icon-filter: none;
     --muted-bg-gradient: linear-gradient(135deg, rgba(140, 25, 25, 0.45) 0%, rgba(140, 100, 15, 0.3) 35%, rgba(132, 204, 22, 0.25) 70%, rgba(16, 185, 129, 0.2) 100%);
     --muted-banner-text: #ffffff;
     --auth-input-border: rgba(16, 185, 129, 0.6);
@@ -192,6 +195,7 @@ body {
     --terminal-glow: rgba(57, 255, 20, 0.25);
     --navbar-bg: linear-gradient(90deg, rgba(0, 191, 255, 0.9) 0%, rgba(30, 215, 120, 0.85) 50%, rgba(57, 255, 20, 0.85) 100%);
     --navbar-border: rgba(57, 255, 20, 0.35);
+    --navbar-icon-filter: brightness(0) saturate(100%);
     --muted-bg-gradient: linear-gradient(90deg, rgba(0, 191, 255, 0.45) 0%, rgba(30, 215, 120, 0.25) 50%, rgba(57, 255, 20, 0.18) 100%);
     --muted-banner-text: #ffffff;
     --auth-input-border: rgba(57, 255, 20, 0.6);
@@ -407,6 +411,69 @@ html.light-mode img.portfolio-icon {
     .navbar-financial-primary .nav-link {
         color: var(--navbar-text, #ffffff) !important;
     }
+
+.nav-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    object-fit: contain;
+    filter: var(--navbar-icon-filter, none);
+    transition: filter 160ms ease, opacity 160ms ease;
+}
+
+/* Nav link pill spacing, transitions & theme-reactive hover */
+.navbar-financial-primary .navbar-nav .nav-link {
+    position: relative;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+    .navbar-financial-primary .navbar-nav .nav-link:hover,
+    .navbar-financial-primary .navbar-nav .nav-link:focus-visible {
+        background-color: rgba(255, 255, 255, 0.12);
+        border-color: var(--terminal-accent);
+        box-shadow: 0 0 12px var(--terminal-glow);
+        transform: translateY(-1px);
+    }
+
+/* Sky-Mint override: subtle dark tint on hover so dark text stays crisp */
+.theme-sky-mint .navbar-financial-primary .navbar-nav .nav-link:hover,
+.theme-sky-mint .navbar-financial-primary .navbar-nav .nav-link:focus-visible {
+    background-color: rgba(15, 23, 42, 0.10);
+    border-color: rgba(15, 23, 42, 0.35);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+/* Vertical dividers between nav buttons on desktop (hidden when collapsed on mobile) */
+@media (min-width: 576px) {
+    .navbar-financial-primary .navbar-nav .nav-item + .nav-item {
+        position: relative;
+        margin-left: 0.35rem;
+        padding-left: 0.35rem;
+    }
+
+        .navbar-financial-primary .navbar-nav .nav-item + .nav-item::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 1.15rem;
+            background-color: rgba(255, 255, 255, 0.28);
+            pointer-events: none;
+        }
+
+    .theme-sky-mint .navbar-financial-primary .navbar-nav .nav-item + .nav-item::before {
+        background-color: rgba(15, 23, 42, 0.25);
+    }
+}
+
+.theme-sky-mint .navbar-financial-primary .nav-icon {
+    filter: brightness(0) saturate(100%);
+}
 
 /* 1. Rich shadow for the navbar down-cast */
 html.light-mode .navbar-financial-primary {
