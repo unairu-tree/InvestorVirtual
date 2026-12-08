@@ -506,6 +506,27 @@ html.light-mode .badge.border-secondary {
     color: #0f172a !important;
 }
 
+/* SITE LOGO CSS SETTINGS */
+.brand-logo {
+    height: clamp(20px, 2.2vw, 50px);
+    width: auto;
+    object-fit: contain;
+}
+
+/* Default (white / silver / pearly logo) */
+.brand-logo--dark {
+    display: none;
+}
+
+/* Sky-Mint navbar uses dark ink, so show the dark logo instead */
+.theme-sky-mint .brand-logo--light {
+    display: none;
+}
+
+.theme-sky-mint .brand-logo--dark {
+    display: inline-block;
+}
+
 /* WELCOME & AUTH MUTED BACKGROUND GROUP */
 .welcome-banner,
 .auth-card-muted {

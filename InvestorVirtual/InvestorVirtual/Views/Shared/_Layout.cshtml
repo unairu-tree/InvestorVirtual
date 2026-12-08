@@ -29,7 +29,11 @@
                 <div class="navbar-nav">
                     <partial name="_NavMenuPartial" />
                 </div>
-                <a class="navbar-brand fw-bold position-absolute start-50 translate-middle-x" asp-area="" asp-controller="Home" asp-action="Index">InvestorVirtual</a>
+                <a class="navbar-brand fw-bold position-absolute start-50 translate-middle-x d-inline-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <!-- <img src="~/images/logo-light.png" alt="InvestorVirtual" class="brand-logo brand-logo--light" /> -->
+                    <!-- <img src="~/images/logo-dark.png" alt="InvestorVirtual" class="brand-logo brand-logo--dark" /> -->
+                    <span>InvestorVirtual</span>
+                </a>
                 <div class="navbar-nav ms-auto">
                     <partial name="_LoginPartial" />
                 </div>

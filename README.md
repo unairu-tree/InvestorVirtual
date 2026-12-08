@@ -172,7 +172,7 @@ InvestorVirtual/
 |   ├── Common
 |   ├── Core
 |   |   ├── Contracts/                    # Interfaces for services
-|   |   ├── AdministatorService.cs        # Business logic service
+|   |   ├── AdministratorService.cs       # Business logic service
 |   |   ├── HomeService.cs                # Business logic service
 |   |   ├── InvestmentService.cs          # Business logic service
 |   |   ├── LearningService.cs            # Business logic service
@@ -269,17 +269,47 @@ InvestorVirtual/
 
 ```
 1. Navigate to /Register to create an account.
+```
+![InvestorVirtual Register](docs/register.png)
+
+```
 2. Log in at /Login.
 3. Navigate around the site.
+```
+![InvestorVirtual Home](docs/home.png)
+
+```
 4. Test CRUD operations in 'Learning'.
+```
+![InvestorVirtual Learning](docs/learning.png)
+
+```
 5. Optional: Navigate around the app while logged out to test the usage of '[Authorize]'.
 6. Navigate to 'Assets' to view current assets and test filtering, sorting and search.
+```
+![InvestorVirtual Assets](docs/assets.png)
+
+```
 7. Click on any of the cards to open the details page of the asset.
+```
+![InvestorVirtual Details](docs/details.png)
+
+```
 8. Use 'Buy/Sell' buttons or 'Add to Watchlist' functionality.
 9. Navigate to your 'Portfolio' to view your investments.
 ```
+![InvestorVirtual Portfolio](docs/portfolio.png)
 
-> 💡 **Tip:** You can add screenshots using: `![Screenshot](docs/screenshot.png)`
+```
+10. Use the provided admin profile to navigate to the 'Dashboard'
+```
+![InvestorVirtual Dashboard](docs/dashboard.png)
+
+```
+11. Take a quiz to find out which investing instrument is best for you.
+```
+![InvestorVirtual Quiz](docs/quiz.png)
+
 
 ---
 
