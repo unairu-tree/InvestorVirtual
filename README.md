@@ -33,6 +33,12 @@
 
 ---
 
+## 🎬 Demo
+
+> **Walkthrough Video (3–7 min):** Watch the full feature demonstration on [YouTube](https://youtu.be/0IAOzA3yAsU).
+
+---
+
 ## 🛠️ Technologies Used
 
 | Technology                  | Version  | Purpose                                                                      |
@@ -279,7 +285,7 @@ InvestorVirtual/
 ![InvestorVirtual Home](docs/home.png)
 
 ```
-4. Test CRUD operations in 'Learning'.
+4. Test CRUD operations in 'Learning'. (CRUD operations require Administrator or Moderator role)
 ```
 ![InvestorVirtual Learning](docs/learning.png)
 
